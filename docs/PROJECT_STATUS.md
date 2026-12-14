@@ -4,38 +4,56 @@
 
 - Proyecto: MES para plantas concentradoras de minerales.
 - Módulo seleccionado: Identidad y Control de Acceso.
-- Requisito inicial: RF-001.
-- Caso de uso inicial: CU-001.
+- Requisitos activos: RF-001 y CU-001.
 - Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md`.
-- Decisiones arquitectónicas aprobadas: DA-001 a DA-008.
+- Registro de decisiones arquitectónicas: `docs/architecture/DECISIONS.md`.
+- Decisiones arquitectónicas aprobadas: DA-001 a DA-008 (incluye reconciliación de DA-006 como aprobada).
 - DA-009: pendiente de formalización.
 
 ## Etapa actual
 
-E0 — Validación de la línea base técnica.
+E1 — Diseño y verificación de los primeros componentes del dominio (`User` y `Role`).
+
+- E0 (Validación de la línea base técnica): completada.
+- Gate G0: aprobada por el responsable humano.
 
 ## Estado de preparación
 
-El responsable del proyecto informa que el repositorio y el entorno están preparados.
+Línea base técnica verificada para iniciar el diseño del dominio (`E1`).
 
-Pendiente de comprobación mediante evidencia técnica.
+### Resultados reales de E0
+
+- Typecheck (`npm run typecheck`): aprobado.
+- Lint (`npm run lint`): aprobado.
+- Build (`npm run build`): aprobado.
+- Test (`npm test`): sin pruebas existentes (`No test files found`); la primera prueba real se incorporará en E1.
+- Vitest: configuración mínima (`vitest.config.ts`) incorporada al repositorio.
+
+### Asuntos administrativos pendientes
+
+- Confirmación de accesos de integrantes y reglas de revisión de PR en GitHub (verificación administrativa pendiente en el remoto; no sustituye ni invalida la preparación técnica del dominio).
 
 ## Siguiente tarea autorizada
 
-Inspeccionar la estructura real del repositorio y ejecutar las comprobaciones de la etapa E0, sin modificar código ni instalar dependencias.
+Diseñar y verificar los primeros componentes del dominio `User` y `Role` (RF-001 / CU-001), resolviendo las decisiones pendientes P-02 y P-03 de `docs/IDENTITY_IMPLEMENTATION_PLAN.md`.
+
+No comenzar la implementación de código hasta presentar y obtener aprobación humana del diseño.
 
 ## Restricciones temporales
 
-- No implementar todavía el dominio.
-- No crear tablas ni migraciones.
-- No seleccionar unilateralmente un proveedor de autenticación.
-- No construir interfaces gráficas.
-- No avanzar a E1 sin aprobación de G0.
+Durante esta transición y el inicio de E1 se mantienen prohibidos:
+
+- Migraciones.
+- Tablas de PostgreSQL.
+- Proveedor de autenticación.
+- Interfaces gráficas.
+- Endpoints.
+- Funcionalidades ajenas a RF-001/CU-001.
 
 ## Siguiente objetivo
 
-Tras aprobar G0, diseñar y verificar los primeros componentes del dominio de Identidad: User y Role.
+Presentar y acordar el diseño de `User` y `Role` (resolviendo P-02 y P-03) para proceder con su implementación y verificación unitaria en E1.
 
 ## Historial de avances
 
-Actualizar esta sección después de cada tarea revisada y aprobada.
+- **2026-12-14 — E0 completada y Gate G0 aprobada:** validada la línea base técnica; alineadas las rutas en `docs/context/` (`PROJECT_ANALYSIS.md`, `TECHNICAL_ESSAY.pdf`); restaurado `docs/architecture/DECISIONS.md` (`DA-001` a `DA-008` aprobadas, `DA-009` pendiente); incorporada configuración mínima de Vitest (`vitest.config.ts`); autorizada la transición a E1 para el diseño de `User` y `Role`.
