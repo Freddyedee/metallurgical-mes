@@ -4,12 +4,12 @@
 | Control documental | Valor |
 |---|---|
 | Identificador | MES-IDENTITY-PLAN-001 |
-| Versión | 0.1 — propuesta de línea base para aprobación |
-| Fecha | 2026-12-12 |
+| Versión | 0.2 — reconciliada tras aprobación de diseño E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) |
+| Fecha | 2026-12-15 |
 | Ubicación recomendada | `docs/IDENTITY_IMPLEMENTATION_PLAN.md` |
 | Alcance | Módulo 0, sub-bloque 0.1 (RF-001, RF-002, CU-001, CU-002) y dependencias mínimas de RF-006 y RF-007 |
 | Método | Proceso Unificado Ágil, prácticas Scrum, desarrollo incremental desde el núcleo hacia los adaptadores |
-| Estado del repositorio | Preparado según el responsable del proyecto; no inspeccionado directamente para elaborar este documento |
+| Estado del repositorio | Línea base (E0/G0), dominio `User`/`Role` (E1/G1) y diseño `docs/architecture/IDENTITY_ACCESS_DESIGN.md` v0.3 (E2-A) inspeccionados y aprobados por el responsable humano; implementación de E2 autorizada y pendiente de ejecución |
 | Autoridad de aprobación | Responsable humano del proyecto; ningún agente puede ampliar el alcance por iniciativa propia |
 
 > **Propósito:** este documento es una guía de ejecución, revisión y control para el equipo humano y los agentes de IA. No es un informe de implementación realizada, ni reemplaza la especificación original de requisitos. No autoriza automáticamente todas las propuestas técnicas que contiene. Antes de iniciar cada etapa deben resolverse sus decisiones pendientes y aprobarse su diseño.
@@ -43,12 +43,12 @@ El módulo `identity` debe gestionar quién puede acceder al MES, con qué autor
 | Asignar y sustituir un único rol oficial | RF-001 / CU-001 | Completo |
 | Identificar y autenticar por identificador y contraseña | RF-002 / CU-002 | Completo |
 | Validar autorización por rol en servidor y reflejarla en UI | RF-002 / CU-002 | Mecanismo completo; operaciones reales de módulos futuros se integran después |
-| Bloqueo temporal por intentos fallidos consecutivos | RF-002 / CU-002 | Completo, con parámetros configurables |
-| Desbloqueo automático al expirar el plazo y desbloqueo manual administrativo | CU-002 E3 [Agregado] | Incorporado al plan, confirmar aprobación del añadido |
-| Cierre de sesión y revocación por cambio de rol o desactivación | CU-001 [Agregado], CU-002 | Completo; confirmar alcance exacto de sesiones y agregado |
-| Protección administrativa contra bloqueo total | CU-001 [Agregado] | Incorporada al plan; extensión al cambio de rol pendiente |
-| Configuración de máximo de intentos y duración | RF-006 / CU-006 | Corte mínimo de seguridad; no RF-006 completo |
-| Registro automático inmutable de eventos de identidad | RF-007 / CU-001 / CU-002 | Corte mínimo de escritura y comprobación de auditoría; no RF-007 completo |
+| Bloqueo temporal por intentos fallidos consecutivos | RF-002 / CU-002 | Diseño aprobado en E2-A (P-05); pendiente de implementación y verificación |
+| Desbloqueo automático al expirar el plazo y desbloqueo manual administrativo | CU-002 E3 [Agregado] | Aprobado en E2-A (P-05 y P-06); pendiente de implementación y verificación |
+| Cierre de sesión y revocación por cambio de rol, desactivación o revocación total administrativa | CU-001 [Agregado], CU-002 | Aprobado en E2-A (P-06: `session.logout` propio y `identity.users.revokeSessions` sobre otro usuario; revocación individual diferida) |
+| Protección administrativa contra bloqueo total | CU-001 [Agregado] | Aprobada para desactivación (I-07); extensión a cambio de rol y auto-cambio de rol pendientes en P-04 (G3) |
+| Configuración de máximo de intentos y duración | RF-006 / CU-006 | Corte mínimo de seguridad aprobado en diseño E2-A (P-05, propiedad de `configuration`); no RF-006 completo |
+| Registro automático inmutable de eventos de identidad | RF-007 / CU-001 / CU-002 | Corte mínimo de escritura hacia `audit` (`AuditWriter`); `ACCOUNT_UNLOCKED` aprobado; eventos adicionales y lecturas pendientes en P-10 (G3/G4) |
 | Consulta y exportación global de auditoría | RF-007 / CU-007 | Diferida al bloque de auditoría, salvo evidencia técnica de lectura autorizada para pruebas |
 
 ### 2.2 Exclusiones explícitas
@@ -121,20 +121,25 @@ La regla de impedir que la última cuenta administrativa deje de serlo mediante 
 
 ### 4.3 Permisos de esta entrega
 
-No construir una matriz exhaustiva de funcionalidades de planta a partir de suposiciones. En este incremento definir el catálogo de acciones de identidad/configuración y usar los ejemplos negativos de RF-002 como pruebas de frontera cuando las operaciones existan o mediante un guard de prueba controlado. Los nombres son candidatos:
+No construir una matriz exhaustiva de funcionalidades de planta a partir de suposiciones. En este incremento la matriz fija en código se limita a las acciones de identidad, seguridad y sesiones justificadas por el alcance aprobado en `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3). Las futuras operaciones metalúrgicas incorporarán sus propios permisos cuando sus contratos estén definidos.
 
-| Acción | Administrador | Otros siete roles |
-|---|---|---|
-| `identity.users.list` / `read` | Sí | No |
-| `identity.users.create` / `update` | Sí | No |
-| `identity.users.changeRole` / `deactivate` | Sí, con reglas I-07/I-08 | No |
-| `identity.users.unlock` | Sí (CU-002 E3) | No |
-| `identity.roles.read` (para asignación) | Sí | No se necesita acceso administrativo |
-| `security.policy.update` | Sí (RF-006) | No |
-| `session.logout` | Sí, propia sesión | Sí, propia sesión |
-| Crear rol / editar permisos / eliminar cuenta | No | No |
+| Acción / Permiso | `SYSTEM_ADMIN` | Otros siete roles | Estado |
+|---|---|---|---|
+| `identity.users.list` | Sí | No | Incluido (independiente de `read`) |
+| `identity.users.read` | Sí | No | Incluido (independiente de `list`) |
+| `identity.users.create` | Sí | No | Incluido |
+| `identity.users.update` | Sí | No | Incluido |
+| `identity.users.changeRole` | Sí, con I-08 (extensión I-07 en P-04) | No | Incluido |
+| `identity.users.deactivate` | Sí, con reglas I-07/I-08 | No | Incluido |
+| `identity.users.unlock` | Sí (CU-002 E3) | No | Aprobado en P-06 |
+| `identity.users.revokeSessions` | Sí, solo sobre otro usuario | No | Aprobado en P-06 |
+| `identity.users.activate` | Pendiente | No | Diferido a P-04 (G3); excluido de E2 |
+| `security.policy.read` | Sí (RF-006 corte mínimo) | No | Incluido en diseño E2-A |
+| `security.policy.update` | Sí (RF-006 corte mínimo) | No | Incluido |
+| `session.logout` | Sí, propia sesión | Sí, propia sesión | Incluido |
+| Crear rol / editar permisos / eliminar cuenta | No | No | Prohibido (DA-007/008, I-03) |
 
-El inicio de sesión no necesita un permiso de usuario autenticado. La consulta del propio contexto de sesión, si se ofrece, debe devolver datos mínimos del usuario autenticado, no habilitar listado administrativo. Los permisos efectivos para RF-003 y posteriores se añadirán al integrar esos casos de uso con sus requisitos. Una acción desconocida se deniega; no se concede acceso por la etiqueta del cargo o por coincidencia de nombres.
+No existe un permiso general `identity.roles.read` para consultar el catálogo de roles: `ROLE_CODES` e `isRoleCode()` se utilizan únicamente dentro de los flujos autorizados de creación y cambio de rol. El rol interno del MES no se expone en perfiles generales de trabajadores; únicamente los DTOs administrativos autorizados y el contexto confiable del servidor lo utilizan. El inicio de sesión no requiere un permiso previo de usuario autenticado. Antes de conceder una operación protegida, el servidor verifica contexto confiable, sesión vigente, `status === "ACTIVE"`, validación runtime del rol (`isRoleCode()`) y del permiso (`isPermission()`), y autorización explícita en la matriz fija (denegación por defecto ante cualquier rol o permiso desconocido).
 
 ## 5. Flujos y resultados esperados
 
@@ -165,7 +170,22 @@ Excepciones BASE: identificador o correo duplicado; rol múltiple o no permitido
 
 ### 5.3 RF-006: corte de configuración de seguridad
 
-Dos parámetros configurables: máximo de intentos fallidos consecutivos y duración del bloqueo temporal. El valor base de cinco intentos es **sugerido** en RF-002, no definitivo; la duración no está fijada. Solo Administrador los actualiza. Validar entero positivo y plazo positivo en unidad explícita; límites razonables y efecto sobre bloqueos existentes requieren decisión. Registrar cambios antes/después. No incorporar webhooks, turnos ni parámetros metalúrgicos en este corte.
+Dos parámetros configurables (propiedad de gestión y persistencia en el módulo `configuration`; tipo y validador de dominio `LockoutPolicyConfig` en `identity`):
+
+| Parámetro | Mínimo (inclusivo) | Predeterminado | Máximo (inclusivo) | Tipo / Unidad |
+|---|---:|---:|---:|---|
+| `maxFailedAttempts` | 3 | 5 | 10 | Entero (intentos por cuenta) |
+| `lockoutDurationMinutes` | 5 | 15 | 60 | Entero (minutos) |
+
+Reglas aprobadas en E2-A (P-05 y P-06, `IDENTITY_ACCESS_DESIGN.md` v0.3 §6):
+
+- **Consulta y actualización separadas:** `security.policy.read` y `security.policy.update` son permisos distintos, ambos exclusivos de `SYSTEM_ADMIN` (regla I-15).
+- **Umbral y fronteras temporales:** el bloqueo se aplica al alcanzar `failedAttempts >= maxFailedAttempts`. El bloqueo está vigente mientras `now < lockedUntil` y expira cuando `now >= lockedUntil`. Durante un bloqueo vigente se rechaza cualquier intento antes de evaluar la contraseña.
+- **Reinicio del contador:** un inicio de sesión exitoso reinicia el contador. Al expirar un bloqueo (`now >= lockedUntil`), el siguiente intento reinicia el contador antes de evaluar las nuevas credenciales.
+- **Cambios de configuración:** afectan únicamente a bloqueos nuevos; no recalculan ni extienden bloqueos ya vigentes. Si se reduce el umbral por debajo de los fallos acumulados en una cuenta todavía no bloqueada, no se realiza barrido masivo; en el siguiente intento se verifica el contador antes de evaluar la contraseña y, si `failedAttempts >= maxFailedAttempts` con el nuevo umbral, se bloquea de inmediato con la duración vigente.
+- **Desbloqueo manual (`identity.users.unlock`):** exclusivo de `SYSTEM_ADMIN`; establece `failedAttempts = 0` y `lockedUntil = null`, conserva intacto el estado administrativo (`ACTIVE` o `INACTIVE`, sin reactivar cuentas inactivas) y registra `ACCOUNT_UNLOCKED`.
+- **Bloqueo y sesiones abiertas:** el bloqueo temporal impide nuevas autenticaciones pero no revoca automáticamente sesiones ya abiertas; si se requiere cerrarlas, `SYSTEM_ADMIN` utiliza `identity.users.revokeSessions` sobre otro usuario.
+- **Auditoría y alcance:** registrar valores antes/después en `SECURITY_POLICY_CHANGED`; no incorporar webhooks, turnos ni parámetros metalúrgicos en este corte.
 
 ## 6. Organización técnica del repositorio
 
@@ -232,14 +252,17 @@ Las etapas siguientes son unidades de trabajo propuestas, no ocho sprints obliga
 
 **Archivos candidatos:** `domain/user.ts`, `domain/role.ts`, `tests/unit/identity/user.test.ts`. Las divisiones adicionales se justifican caso a caso. **Gate G1:** trazabilidad de cada atributo/operación a RF-001/CU-001, pruebas reales y revisión de dependencias. No requiere PostgreSQL ni Next.js.
 
-### E2. Diseñar políticas de acceso y contratos del núcleo
+### E2. Diseñar e implementar políticas de acceso y contratos del núcleo
 
-- Definir política RBAC fija en código (acciones tipadas y asignación por rol), negación por defecto y separación de funciones. Comprobar los ocho roles y una acción desconocida. No duplicar matriz en UI/BD.
-- Modelar bloqueo como condición temporal separada de estado administrativo: una cuenta puede estar activa y bloqueada. La política recibe hora y configuración; el dominio no lee reloj global ni configuración de infraestructura. Confirmar semántica del umbral, reinicio de contador, duración y expiración antes de implementarla. Diseñar validación de parámetros.
-- Determinar qué comportamientos requieren componente adicional frente a funciones puras: política de autenticación/bloqueo, contexto de autorización y protecciones administrativas. La comprobación de contraseña no es lógica metalúrgica ni debe implementarse con criptografía casera.
-- Definir los puertos mínimos según los casos de uso de E3 (ver sección 8). Evitar interfaces especulativas.
+- Definir política RBAC fija en código (acciones tipadas, matriz inmutable indexada por `ROLE_CODES` y evaluación runtime con `isRoleCode()` e `isPermission()`), negación por defecto, verificación de `status === "ACTIVE"` y separación de funciones. Comprobar los ocho roles y valores desconocidos. No duplicar matriz en UI/BD.
+- Modelar bloqueo como condición temporal separada de estado administrativo: una cuenta puede estar activa y bloqueada. La política (`LockoutPolicyConfig` y reglas deterministas) recibe `now: Date` y configuración; el dominio no lee reloj global ni configuración de infraestructura.
+- Definir los puertos mínimos de salida necesarios para E3 (ver sección 8), sin crear `RoleCatalog`, `SecurityPolicyWriter` dentro de `identity`, ni interfaces especulativas. La comprobación de contraseña no es lógica metalúrgica ni debe implementarse con criptografía casera.
+- Mantener la separación de verificación por etapa: E2 valida políticas y reglas puras con pruebas unitarias; E3 verifica orquestación e invariantes coordinados (anti-lockout, revocación y auditoría) con dobles; E5 verifica concurrencia real, integridad y revocación efectiva.
 
-**Gate G2:** política comprobable con pruebas unitarias, decisiones de bloqueo explícitas y contratos revisados. No integrar proveedor todavía.
+Hitos diferenciados de la etapa:
+
+- **E2-A (aprobación de diseño, antes de escribir código):** diseño canónico `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3) aprobado por el responsable humano (P-05 y P-06 aprobados; P-04 y P-10 diferidos). Autoriza la implementación de las políticas puras y contratos mínimos de E2.
+- **Gate G2 (cierre de E2, después de implementar y probar):** políticas RBAC y de bloqueo implementadas, pruebas unitarias puras de E2 ejecutadas (`npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `git diff --check`), contratos revisados para E3 sin integrar proveedor de autenticación, evidencia verificable y aprobación humana.
 
 ### E3. Aplicación: CU-001 y CU-002 con dobles de prueba
 
@@ -282,40 +305,47 @@ Ejecutar pruebas de aceptación, seguridad, integración y regresión; revisar t
 
 ## 8. Contratos y componentes candidatos
 
-Los nombres son propuestas, no firmas TypeScript aprobadas. Definir los campos, errores, garantías de concurrencia y dependencias de cada contrato al comenzar su etapa; no crear interfaces vacías para satisfacer una estructura de carpetas.
+Los nombres son propuestas, no firmas TypeScript aprobadas. Definir los campos, errores, garantías de concurrencia y dependencias de cada contrato al comenzar E3; no crear interfaces vacías para satisfacer una estructura de carpetas. Las dependencias entre módulos son unidireccionales (`configuration` → `identity` y `audit` → `identity` mediante contratos explícitos, sin dependencias circulares; `identity` no importa implementaciones de `configuration` ni de `audit`).
 
-| Puerto/capacidad | Consumidor | Garantía esperada |
-|---|---|---|
-| `UserRepository` | Casos de uso de cuentas y acceso | Buscar por ID interno, identificador de login y correo; listar; guardar con integridad; sin método de borrado físico |
-| `RoleCatalog` (si se necesita) | Cuentas y composición | Consultar ocho roles oficiales, sin edición pública |
-| `CredentialService` | Alta y autenticación | Proveer/verificar credenciales de forma segura, sin exponer secretos al dominio |
-| `SessionService` | Login, logout, cambio de rol, desactivación | Emitir, comprobar y revocar sesiones; revocación efectiva según requisito |
-| `SecurityPolicyReader` | Autenticación | Obtener parámetros vigentes, no leer variables de entorno desde dominio |
-| `SecurityPolicyWriter` | Configuración | Guardar parámetros validados y autorizados |
-| `Clock` | Bloqueo, auditoría | Proveer tiempo confiable del servidor; sustituible en pruebas |
-| `AuditWriter` | Casos de uso y seguridad | Registrar evento estructurado e inmutable en el módulo propietario |
-| Coordinador transaccional (si se justifica) | Mutaciones de cuentas y bloqueo | Preservar reglas entre varias cuentas/escrituras bajo concurrencia; evitar unidades parcialmente confirmadas |
+| Puerto / capacidad | Módulo que declara | Consumidor / implementación | Garantía esperada |
+|---|---|---|---|
+| `UserRepository` | `identity` | Casos de uso de `identity` / adaptador de persistencia | Buscar por ID interno, identificador de login y correo; listar; guardar con integridad y unicidad en almacenamiento; sin método de borrado físico; conteo coordinado de administradores |
+| `CredentialService` | `identity` | Alta y autenticación / adaptador de proveedor (E4) | Proveer/verificar credenciales de forma segura, sin exponer contraseñas ni secretos al dominio |
+| `SessionService` | `identity` | Login, logout, cambio de rol, desactivación, revocación administrativa / adaptador de sesión | Emitir, comprobar, cerrar sesión propia y revocar todas las sesiones de un usuario (revocación individual diferida); revocación efectiva en servidor |
+| `SecurityPolicyReader` | `identity` (puerto de salida) | Autenticación / adaptador de `configuration` | Obtener parámetros vigentes (`LockoutPolicyConfig`); no leer variables de entorno ni infraestructura desde dominio |
+| `SecurityPolicyWriter` | `configuration` (propiedad de `configuration`) | Caso de uso y adaptador de `configuration` | Validar con `LockoutPolicyConfig`, autorizar vía contrato de `identity` y persistir parámetros RF-006; no pertenece a los puertos de `identity` |
+| Contrato público de autorización | `identity` | Consumido por `configuration` y futuros módulos | Evaluar contexto confiable, sesión, estado `ACTIVE`, rol y permiso en servidor; denegación por defecto |
+| `Clock` | `identity` | Bloqueo, auditoría / adaptador de tiempo del servidor | Proveer hora confiable del servidor; sustituible por hora fija en pruebas |
+| `AuditWriter` | `identity` (puerto de salida del consumidor) | Casos de uso y seguridad / adaptador de `audit` | Registrar evento estructurado e inmutable en `audit`; conservar actor y rol histórico; excluir secretos |
+| Coordinador transaccional (si se justifica) | `identity` | Mutaciones de cuentas y bloqueo | Preservar reglas entre varias cuentas/escrituras bajo concurrencia; evitar unidades parcialmente confirmadas |
+
+Para el catálogo de roles se utilizan directamente `ROLE_CODES` e `isRoleCode()` (`src/modules/identity/domain/role.ts`); no se creará un puerto `RoleCatalog` sin una necesidad concreta y aprobada.
 
 ### 8.1 Capacidades públicas y errores
 
-| Caso de uso candidato | Entrada mínima conceptual | Resultado permitido |
+| Caso de uso candidato | Módulo propietario / Entrada mínima conceptual | Resultado permitido |
 |---|---|---|
-| `CreateUser` | Contexto autenticado, datos de cuenta, rol único, mecanismo de credencial aprobado | Resumen seguro de cuenta creada |
-| `ListUsers` / `GetUser` | Contexto autorizado; filtros o identificador | Resúmenes autorizados; sin contraseñas/tokens |
-| `UpdateUser` | Contexto, cuenta destino, campos editables | Cuenta actualizada |
-| `ChangeUserRole` | Contexto, cuenta destino, rol oficial | Cambio registrado, sesiones anteriores revocadas |
-| `DeactivateUser` | Contexto, cuenta destino | Cuenta inactiva, historial conservado, acceso retirado |
-| `Login` | Identificador y contraseña | Sesión segura o rechazo sin exposición sensible |
-| `Logout` | Sesión actual confiable | Sesión invalidada |
-| `Authorize` | Contexto de sesión verificado, acción definida | Permitir/denegar según autoridad y estado vigentes |
-| `UnlockUser` | Contexto administrador, cuenta destino | Bloqueo temporal retirado; no reactivación implícita |
-| `UpdateSecurityPolicy` | Contexto administrador, máximo y duración | Configuración válida y auditada |
+| `CreateUser` | `identity` — Contexto autenticado, datos de cuenta, rol único (`ROLE_CODES`), mecanismo de credencial aprobado | Resumen seguro de cuenta creada |
+| `ListUsers` | `identity` — Contexto autorizado (`identity.users.list`); filtros opcionales | Listado de resúmenes administrativos autorizados; sin contraseñas/tokens |
+| `GetUser` | `identity` — Contexto autorizado (`identity.users.read`); identificador | Detalle administrativo autorizado de una cuenta; independiente de `ListUsers`; sin secretos |
+| `UpdateUser` | `identity` — Contexto, cuenta destino, campos editables | Cuenta actualizada |
+| `ChangeUserRole` | `identity` — Contexto, cuenta destino, rol oficial | Cambio registrado, sesiones anteriores revocadas |
+| `DeactivateUser` | `identity` — Contexto, cuenta destino | Cuenta inactiva, historial conservado, acceso retirado |
+| `Login` | `identity` — Identificador y contraseña | Sesión segura o rechazo sin exposición sensible |
+| `Logout` | `identity` — Sesión actual confiable (`session.logout`) | Sesión propia invalidada en servidor |
+| `Authorize` | `identity` — Contexto de sesión verificado, acción definida | Permitir/denegar según autoridad y estado `ACTIVE` vigentes |
+| `UnlockUser` | `identity` — Contexto `SYSTEM_ADMIN` (`identity.users.unlock`), cuenta destino | `failedAttempts = 0`, `lockedUntil = null`; conserva `ACTIVE`/`INACTIVE` sin reactivación; evento `ACCOUNT_UNLOCKED` |
+| `RevokeUserSessions` | `identity` — Contexto `SYSTEM_ADMIN` (`identity.users.revokeSessions`), cuenta de otro usuario | Todas las sesiones del usuario destino invalidadas en servidor (prohibido sobre sí mismo; revocación individual diferida) |
+| `GetSecurityPolicy` | `configuration` — Contexto `SYSTEM_ADMIN` autorizado vía `identity` (`security.policy.read`) | Parámetros vigentes `maxFailedAttempts` y `lockoutDurationMinutes` |
+| `UpdateSecurityPolicy` | `configuration` — Contexto `SYSTEM_ADMIN` autorizado vía `identity` (`security.policy.update`), máximo (`3–10`) y duración (`5–60` min) | Configuración válida (solo bloqueos nuevos) y auditada |
+
+*Nota:* `ActivateUser` (`identity.users.activate` y posible `User.activate()` v1.2) permanece diferido a P-04 (G3) y excluido de E2.
 
 Errores candidatos: `INVALID_INPUT`, `INVALID_ROLE`, `DUPLICATE_IDENTIFIER`, `DUPLICATE_EMAIL`, `USER_NOT_FOUND`, `FORBIDDEN`, `UNAUTHENTICATED`, `ACCOUNT_UNAVAILABLE`, `LAST_ACTIVE_ADMIN`, `SELF_DEACTIVATION`, `INVALID_SECURITY_POLICY`, `DEPENDENCY_FAILURE`, `CONFLICT`. Son categorías internas ilustrativas. Mapearlas a mensajes de usuario sin filtrar información sensible (en especial login); no exponer stack traces, errores SQL, estado interno de proveedor ni secretos. El mapeo HTTP es responsabilidad del adaptador. Distinguir rechazo esperado de error técnico; un fallo técnico no debe convertir una autorización en permiso.
 
 ### 8.2 Contrato para módulos futuros
 
-El módulo Identity ofrecerá un mecanismo de verificación de identidad y autorización de servidor y un identificador de usuario estable para las operaciones. El módulo consumidor conserva sus reglas de negocio (ej.: un comercial autorizado a despachar no puede despachar un lote en cuarentena). RBAC no sustituye precondiciones ni validación de estados de los objetos de negocio. Los futuros registros que necesiten autoría deberán conservar el actor y, cuando corresponda, el rol histórico; no deducir el rol de un evento pasado consultando el rol actual. No exponer hashes, datos de contacto innecesarios ni estructuras internas de persistencia. No crear todavía contratos vacíos de recepción o laboratorio.
+El módulo Identity ofrecerá un mecanismo de verificación de identidad y autorización de servidor y un identificador de usuario estable para las operaciones. El rol interno del MES no se expondrá en perfiles generales de trabajadores ni en contratos orientados a presentación general; únicamente los DTOs administrativos autorizados y el contexto confiable de autorización en servidor podrán incluirlo. El módulo consumidor conserva sus reglas de negocio (ej.: un comercial autorizado a despachar no puede despachar un lote en cuarentena). RBAC no sustituye precondiciones ni validación de estados de los objetos de negocio. Los futuros registros que necesiten autoría deberán conservar el actor y, cuando corresponda, el rol histórico; no deducir el rol de un evento pasado consultando el rol actual. No exponer hashes, datos de contacto innecesarios ni estructuras internas de persistencia. No crear todavía contratos vacíos de recepción o laboratorio.
 
 ## 9. Persistencia: modelo candidato, no DDL autorizado
 
@@ -358,10 +388,10 @@ Campos BASE de RF-007: identificador del evento; marca temporal exacta; ID y rol
 | `USER_DEACTIVATED` | Desactivación confirmada | Estado anterior/nuevo y destino |
 | `LOGIN_FAILED` | Rechazo de autenticación | Actor identificado solo si corresponde, motivo seguro |
 | `ACCOUNT_LOCKED` | Bloqueo temporal | Destino, cambio de estado temporal |
-| `ACCOUNT_UNLOCKED` | Desbloqueo manual | Actor, destino, cambio registrado |
+| `ACCOUNT_UNLOCKED` | Desbloqueo manual (confirmado P-05/P-06) | Actor, destino, cambio registrado |
 | `ACCESS_DENIED` | Operación protegida no autorizada | Acción intentada, contexto mínimo confiable |
 | `SECURITY_POLICY_CHANGED` | Parámetro actualizado | Antes/después y actor |
-| Login exitoso/logout/revocación como eventos específicos | Propuesta adicional | Confirmar si se requieren entradas independientes; revocación se verifica aunque no exista evento separado |
+| `USER_ACTIVATED` / `USER_SESSIONS_REVOKED` / auditoría de lecturas (`ListUsers`, `GetUser`, `security.policy.read`) / login y logout explícitos | Pendiente (P-10, G3/G4) | Sujeto a resolución de P-10 (y P-04 para `USER_ACTIVATED`); la revocación efectiva se verifica aunque el evento separado quede pendiente |
 
 No todos los errores de validación requieren un evento individual según S1. No inventar la política de auditoría para duplicados y acciones sin efecto. Los eventos de denegación RBAC y los fallos de autenticación sí están expresamente exigidos. Las categorías se corresponden con RF-007: seguridad y acceso; gobierno técnico y datos maestros; trazabilidad operativa y metalúrgica; comercial y excepciones estratégicas.
 
@@ -397,28 +427,37 @@ Cada prueba debe identificar su requisito, entrada, precondición, acción, resu
 | T-ID-18 | Desactivación con sesión abierta | Acceso retirado sin esperar expiración | RF-001/CU-001 | A/I/E |
 | T-ID-19 | Login válido de cada uno de los ocho roles | Sesión vigente y autoridad correcta | RF-002 | A/I/E |
 | T-ID-20 | Contraseña errónea, cuenta inexistente o inactiva | Sin sesión; mensaje no revela información sensible; evento | RF-002 E1 | A/I/E |
-| T-ID-21 | Intentos debajo, en y encima del umbral | Comportamiento exacto de política aprobada; evento de bloqueo | RF-002/006 | U/A/I |
-| T-ID-22 | Credenciales correctas durante bloqueo | Acceso denegado | CU-002 E2 | U/A/I/E |
-| T-ID-23 | Tiempo justo antes, en y después de fin de bloqueo | Expiración conforme a política aprobada | CU-002 E3 | U/A/I |
-| T-ID-24 | Acceso válido tras fallos no bloqueantes | Contador conforme a política de fallos consecutivos | RF-002 | U/A/I |
+| T-ID-21 | Intentos debajo, en (`>=`) y encima del umbral | Bloqueo exacto al alcanzar `maxFailedAttempts`; evento de bloqueo | RF-002/006, P-05 | U/A/I |
+| T-ID-22 | Credenciales correctas durante bloqueo (`now < lockedUntil`) | Acceso denegado antes de evaluar contraseña; sesiones abiertas vigentes | CU-002 E2, P-05 | U/A/I/E |
+| T-ID-23 | Tiempo justo antes (`<`), en (`===`) y después (`>`) de `lockedUntil` | Bloqueado si `now < lockedUntil`; expirado y reinicio de contador antes de evaluar si `now >= lockedUntil` | CU-002 E3, P-05 | U/A/I |
+| T-ID-24 | Acceso válido tras fallos no bloqueantes | Contador reiniciado a 0 | RF-002, P-05 | U/A/I |
 | T-ID-25 | Intentos fallidos concurrentes | Sin pérdida de contador | RF-002, propuesta técnica | I |
-| T-ID-26 | Desbloqueo por Administrador | Bloqueo retirado, evento auditado | CU-002 E3 añadido | A/I/E |
+| T-ID-26 | Desbloqueo por `SYSTEM_ADMIN` (`identity.users.unlock`) | `failedAttempts = 0`, `lockedUntil = null`, evento `ACCOUNT_UNLOCKED` | CU-002 E3, P-05/P-06 | A/I/E |
 | T-ID-27 | Desbloqueo por otro rol | Denegado y auditado | RF-002/007 | A/E |
-| T-ID-28 | Desbloquear cuenta administrativamente inactiva | No reactivación implícita | Propuesta I-14 | U/A/E |
-| T-ID-29 | Logout y reutilización de sesión anterior | Acceso denegado hasta nueva autenticación | RF-002 | A/I/E |
+| T-ID-28 | Desbloquear cuenta administrativamente inactiva | Limpia bloqueo conservando `INACTIVE`; sin reactivación implícita | P-05/P-06 | U/A/E |
+| T-ID-29 | Logout (`session.logout`) y reutilización de sesión anterior | Acceso denegado hasta nueva autenticación | RF-002 | A/I/E |
 | T-ID-30 | Acción desconocida o rol manipulado desde cliente | Denegación; autoridad proviene del servidor | RF-002, I-12 | U/A/E |
 | T-ID-31 | Invocar ruta/acción protegida sin pasar por UI | Autenticación y autorización siguen aplicando | CU-002 E4 | E |
-| T-ID-32 | Configuración válida por Administrador | Valores vigentes según política aprobada, auditoría | RF-006 parcial | A/I/E |
-| T-ID-33 | Configuración inválida o modificada por Gerencia/operador | Rechazo, sin cambio de política | RF-006 | U/A/I/E |
+| T-ID-32 | Consulta (`security.policy.read`) y actualización válida (`security.policy.update`, `3–10`, `5–60`) por `SYSTEM_ADMIN` en `configuration` | Parámetros vigentes solo para bloqueos nuevos; la actualización registra `SECURITY_POLICY_CHANGED` (la consulta no implica auditoría de lectura en este incremento, pendiente de P-10) | RF-006 parcial, P-05 | A/I/E |
+| T-ID-33 | Configuración no entera, fuera de rango o invocada por otro rol | Rechazo, sin cambio de política | RF-006, P-05 | U/A/I/E |
 | T-ID-34 | Crear/cambiar/desactivar cuentas | Eventos con actor, rol histórico y datos antes/después | RF-007 | A/I |
-| T-ID-35 | Fallo/denegación de seguridad con rollback de negocio | Evento no perdido; no mutación de negocio | RF-007 | I/E |
+| T-ID-35 | Fallo/denegación de seguridad con rollback de negocio | Evento no perdido; no mutación de negocio *(verificación futura de aplicación/integración; criterios detallados de manejo de fallos sujetos a P-10)* | RF-007, P-10 | I/E |
 | T-ID-36 | Intento de modificar o borrar bitácora, incluso como Administrador | Rechazo y registros intactos | RF-007 | I/E |
-| T-ID-37 | Revisar resultados, errores y logs | Sin credenciales/tokens ni datos sensibles innecesarios | RF-002; propuesta seguridad | I/E |
+| T-ID-37 | Revisar resultados, errores y logs | Sin credenciales/tokens ni datos sensibles innecesarios *(verificación futura de aplicación/integración; criterios detallados de privacidad y redacción sujetos a P-10)* | RF-002, P-10; propuesta seguridad | I/E |
 | T-ID-38 | Rol cambia después de evento histórico | Rol histórico no se altera | RF-007 | I |
-| T-ID-39 | Fallo de BD, credenciales, sesión o auditoría durante mutación | No éxito falso; comportamiento de recuperación aprobado | I-08/16; propuesta | A/I |
+| T-ID-39 | Fallo de BD, credenciales, sesión o auditoría durante mutación | No éxito falso; comportamiento de recuperación aprobado *(verificación futura de aplicación/integración; criterios detallados de recuperación sujetos a P-10)* | I-08/16, P-10; propuesta | A/I |
 | T-ID-40 | Inicialización y repetición de semillas/migraciones | Catálogo consistente, sin duplicados ni borrado de datos | DA-008, propuesta | I |
 | T-ID-41 | Verificar importaciones y build | Dominio independiente; no secretos en cliente | DA-005/006 | U/I |
 | T-ID-42 | Creación segura del primer administrador | No registro privilegiado abierto ni credenciales fijas | Precondición CU-001; propuesta | I/E |
+| T-ID-43 | Revocación total de sesiones de otro usuario (`identity.users.revokeSessions`) | Permitida solo a `SYSTEM_ADMIN` sobre otro usuario; rechazada sobre sí mismo y otros roles | P-06, CU-002 | A/I/E |
+| T-ID-44 | Separación `identity.users.list` vs. `read` y ausencia de `identity.roles.read` | Permisos independientes en matriz; rol ausente en perfiles generales | Diseño E2-A | U/A/E |
+| T-ID-45 | Reducción de umbral con fallos acumulados en cuenta no bloqueada | Sin barrido masivo; bloqueo inmediato en siguiente intento si alcanza nuevo umbral | P-05 | U/A/I |
+
+### 11.1 Separación de verificación E2 / E3 / E5
+
+- **E2 (pruebas unitarias puras):** matriz RBAC de los ocho roles, denegación por defecto, separación `list`/`read`, restricción administrativa, `session.logout` propio, inmutabilidad en tiempo de ejecución, validación runtime (`isRoleCode`, `isPermission`), rechazo de cuentas no `ACTIVE`, límites inclusivos `3–10` / `5–60`, umbral `>=`, fronteras `now < lockedUntil` / `now >= lockedUntil`, reinicio por éxito/expiración, reducción del umbral en siguiente intento, desbloqueo manual (`failedAttempts = 0`, `lockedUntil = null`) e independencia frente a `ACTIVE`/`INACTIVE` y sesiones abiertas.
+- **E3 (pruebas de aplicación con dobles):** autorización y contexto confiable en casos de uso, protección anti-lockout coordinada, orquestación de `unlock` y `revokeSessions`, escritura de eventos de auditoría y manejo de errores.
+- **E5 (pruebas de integración y concurrencia):** conteo/incremento atómico de fallos, desactivaciones administrativas concurrentes, revocación real de sesiones y rechazo de sesiones obsoletas, y consistencia transaccional entre mutación, almacenamiento y auditoría.
 
 Para cada regla I-01 a I-17 revisar pruebas positivas, negativas y fronteras pertinentes. Los escenarios del futuro negocio no se dan por verificados por usar datos simulados; repetirlos contra sus casos de uso cuando existan. No fijar un porcentaje arbitrario de cobertura como sustituto de la matriz; cobertura de reglas críticas y revisión de escenarios son indispensables.
 
@@ -471,20 +510,20 @@ No declarar validación industrial: esta entrega prueba la capacidad de identida
 
 Resolver únicamente la que bloquea la etapa actual. No es una invitación a analizar todo antes de escribir la primera prueba.
 
-| ID | Decisión pendiente | Resolver antes de | Restricción/criterio |
+| ID | Decisión | Estado / Resolver antes de | Restricción/criterio |
 |---|---|---|---|
-| P-01 | Inspección real de repositorio y alineación de estructura/scripts | G0 | Conservar trabajo existente; evidencias reales |
-| P-02 | Atributos de identidad, formato/normalización de identificador y correo, campos editables | G1 | Unicidad y estabilidad de identidad, no campos inventados |
-| P-03 | Código de roles y representación de `User`/`Role`/estado | G1 | Exactamente ocho roles; no tabla dictando el dominio |
-| P-04 | Reactivación, auto-cambio de rol, cambios sin efecto y última cuenta administrativa por cambio de rol | G3 | No ampliar CU-001 sin aprobación; no dejar sistema sin administración |
-| P-05 | Semántica precisa del umbral, contador tras éxito/expiración/desbloqueo, duración y límites | G2 | S1 sugiere 5, no fija duración; evitar semántica ambigua entre alcanzar/superar umbral |
-| P-06 | Confirmar añadidos anti-lockout, revocación y desbloqueo manual | G2/G3 | Están en S1 como agregados; explicitar aceptación y no eliminarlos silenciosamente |
-| P-07 | Proveedor de auth, alta/provisión inicial de credenciales y primer administrador | G4 | Login por identificador; sin criptografía propia ni credenciales fijas |
-| P-08 | Sesión, expiración, alcance de revocación, manejo de solicitudes concurrentes | G4 | Revocación efectiva en backend; no confiar en token obsoleto |
-| P-09 | Persistencia física, ORM/cliente si procede, aislamiento, migraciones | G5 | PostgreSQL único; DA-003/008; transacciones y propiedad de datos |
-| P-10 | Auditoría de actor no identificado, política de datos sensibles, fallos y eventos adicionales | G3/G4 | RF-007, no registrar secretos; consistencia de mutación y evento |
-| P-11 | Rutas Next.js, punto de composición, transporte, mensajes seguros | G6 | No acoplar dominio; validar permisos en servidor |
-| P-12 | Formalización DA-009, alcance parcial RF-006/007 y reconciliación de prioridad global con ensayo | Antes de cierre del backlog/gate correspondiente | No sustituir identificadores ni declarar otros incrementos completos |
+| P-01 | Inspección real de repositorio y alineación de estructura/scripts | Resuelta (G0) | Conservar trabajo existente; evidencias reales |
+| P-02 | Atributos de identidad, formato/normalización de identificador y correo, campos editables | Resuelta (G1) | Contrato `User` v1.1; unicidad en almacenamiento pendiente para E3/E5 |
+| P-03 | Código de roles y representación de `User`/`Role`/estado | Resuelta (G1) | Ocho roles oficiales congelados en `ROLE_CODES`; `UserStatus` `ACTIVE`/`INACTIVE` |
+| P-04 | Reactivación (`User` v1.2 `activate()`), auto-cambio de rol, cambios sin efecto y última cuenta administrativa por cambio de rol | Pendiente (antes de G3) | No implementar en E2; no ampliar CU-001 sin aprobación; no dejar sistema sin administración |
+| P-05 | Semántica de umbral (`>=`), límites inclusivos (`3/5/10`, `5/15/60`), expiración (`now >= lockedUntil`), reinicio, reducción de umbral, desbloqueo manual y relación con sesiones abiertas | Aprobada en E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) | Implementación y verificación unitaria en E2 (G2); pruebas concurrentes en E5 |
+| P-06 | Confirmación de desbloqueo manual (`identity.users.unlock`), revocación total de sesiones de otro usuario (`identity.users.revokeSessions`), `session.logout` propio y anti-lockout base | Aprobada en E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) | Extensión anti-lockout a cambio de rol permanece pendiente en P-04 |
+| P-07 | Proveedor de auth, alta/provisión inicial de credenciales y primer administrador | Pendiente (antes de G4) | Login por identificador; sin criptografía propia ni credenciales fijas |
+| P-08 | Sesión, expiración, alcance de revocación, manejo de solicitudes concurrentes | Pendiente (antes de G4) | Revocación efectiva en backend; no confiar en token obsoleto |
+| P-09 | Persistencia física, ORM/cliente si procede, aislamiento, migraciones | Pendiente (antes de G5) | PostgreSQL único; DA-003/008; transacciones y propiedad de datos |
+| P-10 | Auditoría de actor no identificado, política de datos sensibles, fallos, lecturas y eventos adicionales (`USER_ACTIVATED`, `USER_SESSIONS_REVOKED`) | Pendiente (antes de G3/G4) | RF-007, no registrar secretos; `ACCOUNT_UNLOCKED` ya confirmado en P-05/P-06 |
+| P-11 | Rutas Next.js, punto de composición, transporte, mensajes seguros | Pendiente (antes de G6) | No acoplar dominio; validar permisos en servidor |
+| P-12 | Formalización DA-009, alcance parcial RF-006/007 y reconciliación de prioridad global con ensayo | Pendiente (antes de cierre correspondiente) | No sustituir identificadores ni declarar otros incrementos completos |
 
 | Riesgo | Mitigación | Evidencia |
 |---|---|---|
@@ -550,8 +589,15 @@ Copiar al agente junto con este documento y las fuentes disponibles:
 
 ## 15. Punto de continuidad y referencias de estudio
 
-**Acción inmediata:** ejecutar E0 y revisar G0. La preparación fue reportada, no inspeccionada. Después aprobar el contrato de comportamiento de `User` y `Role` en E1, escribir la primera prueba real, implementar la unidad mínima y revisar G1. No empezar por migraciones ni por construir la pantalla de login. Las restricciones de persistencia, autenticación y sesiones se tendrán presentes, pero su implementación corresponde a las etapas indicadas.
+**Acción inmediata:** con E0/G0, E1/G1 y el diseño E2-A (`docs/architecture/IDENTITY_ACCESS_DESIGN.md` v0.3) aprobados por el responsable humano, someter esta reconciliación documental a revisión humana y, una vez aceptada, implementar y verificar con pruebas unitarias puras las políticas RBAC y de bloqueo junto con los contratos mínimos de E2 para su evaluación en Gate G2. No modificar `User` v1.1 ni avanzar a E3, proveedor de autenticación, persistencia, migraciones o UI.
 
 Lectura de referencia según el ensayo (no se comprobó directamente el libro): Roger S. Pressman, *Ingeniería del software: un enfoque práctico*, 7.ª ed. (2010): capítulo 8, conceptos de diseño e independencia funcional (ensayo cita pp. 190–193); capítulos de diseño arquitectónico y de componentes (9 y 10, verificar índice del ejemplar); gestión de configuración (cap. 22, verificar índice); verificación y validación (ensayo cita p. 384). Cockburn, *Hexagonal Architecture* (2005), referencia incluida en S2. Consultar documentación oficial de Next.js, TypeScript, Vitest y del proveedor elegido al tomar decisiones dependientes de sus versiones. Este documento no pretende sustituir dichas referencias ni afirma conformidad normativa certificada.
 
-**Control de cambios:** para actualizar el plan, registrar versión, fecha, sección afectada, motivo, RF/CU/DA afectados, aprobación humana y evidencia. Mantener un solo documento vigente y evitar duplicar decisiones entre agentes. Toda modificación debe conservar la trazabilidad con las fuentes.
+### Control de cambios
+
+| Versión | Fecha | Secciones afectadas | Motivo y trazabilidad |
+|---|---|---|---|
+| 0.1 | 2026-12-12 | Documento inicial | Propuesta inicial de línea base (`MES-IDENTITY-PLAN-001`) derivada de S1, S2 y DA-001–008 |
+| 0.2 | 2026-12-15 | Cabecera, §2.1, §4.3, §5.3, §7 (E2), §8, §8.1, §8.2, §10.1, §11, §13, §15 | Reconciliación con `docs/architecture/IDENTITY_ACCESS_DESIGN.md` v0.3 tras aprobación humana de E2-A (cierre de P-05 y P-06; P-04 y P-10 mantenidos pendientes; separación de fronteras `identity`/`configuration`/`audit` y verificación E2/E3/E5) |
+
+Para futuras actualizaciones del plan, registrar versión, fecha, sección afectada, motivo, RF/CU/DA afectados, aprobación humana y evidencia. Mantener un solo documento vigente y evitar duplicar decisiones entre agentes. Toda modificación debe conservar la trazabilidad con las fuentes.
