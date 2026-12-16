@@ -18,6 +18,8 @@ export type IdentityAuditAction =
   | "USER_ROLE_CHANGED"
   | "USER_DEACTIVATED"
   | "LOGIN_FAILED"
+  | "ACCOUNT_LOCKED"
+  | "ACCOUNT_UNLOCKED"
   | "ACCESS_DENIED";
 
 export interface AuditEvent {

@@ -22,6 +22,8 @@ import type { SessionService } from "@/modules/identity/ports/outbound/session-s
 import { FixedClock } from "../fakes/fixed-clock";
 import { InMemoryAuditWriter } from "../fakes/in-memory-audit-writer";
 import { InMemoryCredentialService } from "../fakes/in-memory-credential-service";
+import { InMemoryLockoutStateRepository } from "../fakes/in-memory-lockout-state-repository";
+import { InMemorySecurityPolicyReader } from "../fakes/in-memory-security-policy-reader";
 import { InMemorySessionService } from "../fakes/in-memory-session-service";
 import { InMemoryUserRepository } from "../fakes/in-memory-user-repository";
 
@@ -43,6 +45,8 @@ function makeUser(overrides: Partial<CreateUserProps> & { status?: UserStatus } 
 
 function createHarness() {
   const userRepository = new InMemoryUserRepository();
+  const lockoutStateRepository = new InMemoryLockoutStateRepository();
+  const securityPolicyReader = new InMemorySecurityPolicyReader();
   const credentialService = new InMemoryCredentialService();
   const sessionService = new InMemorySessionService();
   const auditWriter = new InMemoryAuditWriter();
@@ -50,11 +54,21 @@ function createHarness() {
 
   return {
     userRepository,
+    lockoutStateRepository,
+    securityPolicyReader,
     credentialService,
     sessionService,
     auditWriter,
     clock,
-    login: new Login({ userRepository, credentialService, sessionService, auditWriter, clock }),
+    login: new Login({
+      userRepository,
+      lockoutStateRepository,
+      securityPolicyReader,
+      credentialService,
+      sessionService,
+      auditWriter,
+      clock,
+    }),
     listUsers: new ListUsers({ userRepository, auditWriter, clock }),
     changeUserRole: new ChangeUserRole({ userRepository, sessionService, auditWriter, clock }),
     deactivateUser: new DeactivateUser({ userRepository, sessionService, auditWriter, clock }),
@@ -290,7 +304,15 @@ describe("E3.3 — Separación entre autorización del contexto y revocación de
 
 describe("E3.3 — Fallos de dependencias sin éxito falso (T-ID-39)", () => {
   it("propaga fallos de CredentialService, SessionService y AuditWriter sin emitir sesión", async () => {
-    const { userRepository, credentialService, sessionService, auditWriter, clock } = createHarness();
+    const {
+      userRepository,
+      lockoutStateRepository,
+      securityPolicyReader,
+      credentialService,
+      sessionService,
+      auditWriter,
+      clock,
+    } = createHarness();
     userRepository.seed(makeUser());
     credentialService.setPassword("user-001", "Clave1");
 
@@ -302,6 +324,8 @@ describe("E3.3 — Fallos de dependencias sin éxito falso (T-ID-39)", () => {
     };
     const loginWithFailingCreds = new Login({
       userRepository,
+      lockoutStateRepository,
+      securityPolicyReader,
       credentialService: failingCredentials,
       sessionService,
       auditWriter,
@@ -321,6 +345,8 @@ describe("E3.3 — Fallos de dependencias sin éxito falso (T-ID-39)", () => {
     };
     const loginWithFailingSession = new Login({
       userRepository,
+      lockoutStateRepository,
+      securityPolicyReader,
       credentialService,
       sessionService: failingSessions,
       auditWriter,
@@ -338,6 +364,8 @@ describe("E3.3 — Fallos de dependencias sin éxito falso (T-ID-39)", () => {
     };
     const loginWithFailingAudit = new Login({
       userRepository,
+      lockoutStateRepository,
+      securityPolicyReader,
       credentialService,
       sessionService,
       auditWriter: failingAudit,
