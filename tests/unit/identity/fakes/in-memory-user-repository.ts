@@ -1,3 +1,4 @@
+import type { RoleCode } from "@/modules/identity/domain/role";
 import { User, type ReconstituteUserProps } from "@/modules/identity/domain/user";
 import {
   DuplicateUserError,
@@ -18,9 +19,14 @@ function toSnapshot(user: User): ReconstituteUserProps {
 
 export class InMemoryUserRepository implements UserRepository {
   private readonly records = new Map<string, ReconstituteUserProps>();
+  private readonly saveCalls: string[] = [];
 
   seed(user: User): void {
     this.persistSnapshot(toSnapshot(user));
+  }
+
+  get savedUserIds(): readonly string[] {
+    return Object.freeze([...this.saveCalls]);
   }
 
   async findById(id: string): Promise<User | null> {
@@ -52,7 +58,18 @@ export class InMemoryUserRepository implements UserRepository {
     return [...this.records.values()].map((snapshot) => User.reconstitute(snapshot));
   }
 
+  async countActiveByRole(role: RoleCode): Promise<number> {
+    let count = 0;
+    for (const snapshot of this.records.values()) {
+      if (snapshot.status === "ACTIVE" && snapshot.role === role) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
   async save(user: User): Promise<void> {
+    this.saveCalls.push(user.id);
     this.persistSnapshot(toSnapshot(user));
   }
 

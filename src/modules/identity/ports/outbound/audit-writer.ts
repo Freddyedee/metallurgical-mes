@@ -12,7 +12,13 @@ import type { RoleCode } from "../../domain/role";
 
 export type AuditCategory = "SECURITY_AND_ACCESS";
 
-export type IdentityAuditAction = "USER_CREATED" | "ACCESS_DENIED";
+export type IdentityAuditAction =
+  | "USER_CREATED"
+  | "USER_UPDATED"
+  | "USER_ROLE_CHANGED"
+  | "USER_DEACTIVATED"
+  | "LOGIN_FAILED"
+  | "ACCESS_DENIED";
 
 export interface AuditEvent {
   readonly occurredAt: Date;

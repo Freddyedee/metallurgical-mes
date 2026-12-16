@@ -187,6 +187,7 @@ describe("E3.1 — CreateUser (RF-001 / CU-001)", () => {
       findByLoginIdentifier: async () => null,
       findByEmail: async () => null,
       listAll: () => baseRepo.listAll(),
+      countActiveByRole: (role) => baseRepo.countActiveByRole(role),
       save: async (user) => {
         await baseRepo.save(user);
       },

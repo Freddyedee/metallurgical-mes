@@ -4,12 +4,12 @@
 | Control documental | Valor |
 |---|---|
 | Identificador | MES-IDENTITY-PLAN-001 |
-| Versión | 0.2 — reconciliada tras aprobación de diseño E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) |
-| Fecha | 2026-12-15 |
+| Versión | 0.3 — reconciliada tras aprobación parcial de P-04 en E3.2 |
+| Fecha | 2026-12-16 |
 | Ubicación recomendada | `docs/IDENTITY_IMPLEMENTATION_PLAN.md` |
 | Alcance | Módulo 0, sub-bloque 0.1 (RF-001, RF-002, CU-001, CU-002) y dependencias mínimas de RF-006 y RF-007 |
 | Método | Proceso Unificado Ágil, prácticas Scrum, desarrollo incremental desde el núcleo hacia los adaptadores |
-| Estado del repositorio | Línea base (E0/G0), dominio `User`/`Role` (E1/G1) y diseño `docs/architecture/IDENTITY_ACCESS_DESIGN.md` v0.3 (E2-A) inspeccionados y aprobados por el responsable humano; implementación de E2 autorizada y pendiente de ejecución |
+| Estado del repositorio | Dominio E1/E2 y casos de uso E3.1/E3.2 implementados con dobles en memoria; E3.3–E3.6 y Gate G3 pendientes de ejecución y revisión humana |
 | Autoridad de aprobación | Responsable humano del proyecto; ningún agente puede ampliar el alcance por iniciativa propia |
 
 > **Propósito:** este documento es una guía de ejecución, revisión y control para el equipo humano y los agentes de IA. No es un informe de implementación realizada, ni reemplaza la especificación original de requisitos. No autoriza automáticamente todas las propuestas técnicas que contiene. Antes de iniciar cada etapa deben resolverse sus decisiones pendientes y aprobarse su diseño.
@@ -46,7 +46,7 @@ El módulo `identity` debe gestionar quién puede acceder al MES, con qué autor
 | Bloqueo temporal por intentos fallidos consecutivos | RF-002 / CU-002 | Diseño aprobado en E2-A (P-05); pendiente de implementación y verificación |
 | Desbloqueo automático al expirar el plazo y desbloqueo manual administrativo | CU-002 E3 [Agregado] | Aprobado en E2-A (P-05 y P-06); pendiente de implementación y verificación |
 | Cierre de sesión y revocación por cambio de rol, desactivación o revocación total administrativa | CU-001 [Agregado], CU-002 | Aprobado en E2-A (P-06: `session.logout` propio y `identity.users.revokeSessions` sobre otro usuario; revocación individual diferida) |
-| Protección administrativa contra bloqueo total | CU-001 [Agregado] | Aprobada para desactivación (I-07); extensión a cambio de rol y auto-cambio de rol pendientes en P-04 (G3) |
+| Protección administrativa contra bloqueo total | CU-001 [Agregado] | Aprobada en P-04 (E3.2) para desactivación y cambio de rol del último `SYSTEM_ADMIN` activo; auto-cambio permitido si permanece otro administrador activo |
 | Configuración de máximo de intentos y duración | RF-006 / CU-006 | Corte mínimo de seguridad aprobado en diseño E2-A (P-05, propiedad de `configuration`); no RF-006 completo |
 | Registro automático inmutable de eventos de identidad | RF-007 / CU-001 / CU-002 | Corte mínimo de escritura hacia `audit` (`AuditWriter`); `ACCOUNT_UNLOCKED` aprobado; eventos adicionales y lecturas pendientes en P-10 (G3/G4) |
 | Consulta y exportación global de auditoría | RF-007 / CU-007 | Diferida al bloque de auditoría, salvo evidencia técnica de lectura autorizada para pruebas |
@@ -117,7 +117,7 @@ Los niveles describen ámbitos de autoridad, no una jerarquía que conceda autom
 | I-16 | Eventos críticos automáticos, append-only, con actor, rol histórico y datos pertinentes | RF-007 | Puerto y módulo de auditoría |
 | I-17 | Roles y permisos no son configurables por usuarios; nuevos roles por cambio versionado | DA-007/008 | Catálogo y política de autorización |
 
-La regla de impedir que la última cuenta administrativa deje de serlo mediante **cambio de rol** (no solo desactivación) se propone por coherencia de I-07. No está formulada literalmente en el añadido de S1 y requiere aprobación. Igual para impedir autoelevación indirecta por uso indebido de una segunda cuenta: la política de separación y los controles operativos deben discutirse, no asumir capacidades de un administrador de infraestructura fuera de la aplicación.
+La extensión de I-07 para impedir que la última cuenta `SYSTEM_ADMIN` activa pierda su rol mediante **cambio de rol** —así como permitir el auto-cambio de rol únicamente cuando permanece al menos otro `SYSTEM_ADMIN` activo— quedó aprobada en P-04 (E3.2). Las medidas operativas externas frente a cuentas secundarias siguen fuera de los supuestos automáticos de la aplicación.
 
 ### 4.3 Permisos de esta entrega
 
@@ -129,11 +129,11 @@ No construir una matriz exhaustiva de funcionalidades de planta a partir de supo
 | `identity.users.read` | Sí | No | Incluido (independiente de `list`) |
 | `identity.users.create` | Sí | No | Incluido |
 | `identity.users.update` | Sí | No | Incluido |
-| `identity.users.changeRole` | Sí, con I-08 (extensión I-07 en P-04) | No | Incluido |
+| `identity.users.changeRole` | Sí, con reglas I-07/I-08 (P-04 en E3.2) | No | Incluido |
 | `identity.users.deactivate` | Sí, con reglas I-07/I-08 | No | Incluido |
 | `identity.users.unlock` | Sí (CU-002 E3) | No | Aprobado en P-06 |
 | `identity.users.revokeSessions` | Sí, solo sobre otro usuario | No | Aprobado en P-06 |
-| `identity.users.activate` | Pendiente | No | Diferido a P-04 (G3); excluido de E2 |
+| `identity.users.activate` | Pendiente | No | Reactivación diferida (P-04 D); excluida de E2 y E3.2 |
 | `security.policy.read` | Sí (RF-006 corte mínimo) | No | Incluido en diseño E2-A |
 | `security.policy.update` | Sí (RF-006 corte mínimo) | No | Incluido |
 | `session.logout` | Sí, propia sesión | Sí, propia sesión | Incluido |
@@ -155,7 +155,7 @@ No existe un permiso general `identity.roles.read` para consultar el catálogo d
 6. Registrar automáticamente evento de auditoría con valores antes/después permitidos; asegurar coherencia de mutación, revocación y auditoría. No devolver éxito si el requisito de trazabilidad no se cumple.
 7. Devolver resultado tipado sin datos sensibles. Ante error de negocio, conservar estados previos y registrar incidentes de seguridad cuando correspondan.
 
-Excepciones BASE: identificador o correo duplicado; rol múltiple o no permitido; intento de otorgar autoridad de negocio a Administrador; borrado físico; actor no autorizado; anti-lockout y revocación (añadidos de CU-001). Los estados de reactivación, edición de identificador de login y tratamiento de cambio sin efecto son PENDIENTES; no exponer operaciones implícitas.
+Excepciones BASE: identificador o correo duplicado; rol múltiple o no permitido; intento de otorgar autoridad de negocio a Administrador; borrado físico; actor no autorizado; anti-lockout y revocación (añadidos de CU-001). En P-04 (E3.2) se aprobaron las operaciones sin cambios efectivos como no-op (sin escritura, revocación ni auditoría de mutación), la extensión anti-lockout al cambio de rol y el auto-cambio de rol cuando permanece otro `SYSTEM_ADMIN` activo. La reactivación (`activate`) y la edición de identificador de login permanecen diferidas; no exponer operaciones implícitas.
 
 ### 5.2 CU-002: autenticar, autorizar y cerrar sesión
 
@@ -422,7 +422,7 @@ Cada prueba debe identificar su requisito, entrada, precondición, acción, resu
 | T-ID-13 | Administrador intenta desactivarse a sí mismo | Rechazo | CU-001 añadido | A/I/E |
 | T-ID-14 | Última cuenta administrativa no puede desactivarse | Rechazo | CU-001 añadido | A/I |
 | T-ID-15 | Desactivaciones administrativas concurrentes | Permanece una cuenta administrativa activa | I-07 | I |
-| T-ID-16 | Cambiar rol del último administrador | Rechazo, si se aprueba la extensión | Propuesta I-07 | A/I |
+| T-ID-16 | Cambiar rol del último `SYSTEM_ADMIN` activo | Rechazo (`LAST_ACTIVE_ADMIN`) | P-04 aprobada, I-07 | A/I |
 | T-ID-17 | Cambio de rol con sesión abierta | Credencial anterior no autoriza ninguna operación protegida | CU-001 añadido | A/I/E |
 | T-ID-18 | Desactivación con sesión abierta | Acceso retirado sin esperar expiración | RF-001/CU-001 | A/I/E |
 | T-ID-19 | Login válido de cada uno de los ocho roles | Sesión vigente y autoridad correcta | RF-002 | A/I/E |
@@ -515,9 +515,9 @@ Resolver únicamente la que bloquea la etapa actual. No es una invitación a ana
 | P-01 | Inspección real de repositorio y alineación de estructura/scripts | Resuelta (G0) | Conservar trabajo existente; evidencias reales |
 | P-02 | Atributos de identidad, formato/normalización de identificador y correo, campos editables | Resuelta (G1) | Contrato `User` v1.1; unicidad en almacenamiento pendiente para E3/E5 |
 | P-03 | Código de roles y representación de `User`/`Role`/estado | Resuelta (G1) | Ocho roles oficiales congelados en `ROLE_CODES`; `UserStatus` `ACTIVE`/`INACTIVE` |
-| P-04 | Reactivación (`User` v1.2 `activate()`), auto-cambio de rol, cambios sin efecto y última cuenta administrativa por cambio de rol | Pendiente (antes de G3) | No implementar en E2; no ampliar CU-001 sin aprobación; no dejar sistema sin administración |
+| P-04 | A/B/C: protección del último `SYSTEM_ADMIN` activo en desactivación y cambio de rol, auto-cambio de rol con otro administrador activo, y operaciones sin cambios como no-op. D: reactivación (`User.activate()` / `ActivateUser`) | Parcialmente resuelta en E3.2 (A/B/C aprobadas; D reactivación diferida) | No modificar `User` v1.1 ni exponer reactivación hasta aprobación explícita |
 | P-05 | Semántica de umbral (`>=`), límites inclusivos (`3/5/10`, `5/15/60`), expiración (`now >= lockedUntil`), reinicio, reducción de umbral, desbloqueo manual y relación con sesiones abiertas | Aprobada en E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) | Implementación y verificación unitaria en E2 (G2); pruebas concurrentes en E5 |
-| P-06 | Confirmación de desbloqueo manual (`identity.users.unlock`), revocación total de sesiones de otro usuario (`identity.users.revokeSessions`), `session.logout` propio y anti-lockout base | Aprobada en E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) | Extensión anti-lockout a cambio de rol permanece pendiente en P-04 |
+| P-06 | Confirmación de desbloqueo manual (`identity.users.unlock`), revocación total de sesiones de otro usuario (`identity.users.revokeSessions`), `session.logout` propio y anti-lockout base | Aprobada en E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) | Verificación de orquestación en E3 y revocación real en E4/E5 |
 | P-07 | Proveedor de auth, alta/provisión inicial de credenciales y primer administrador | Pendiente (antes de G4) | Login por identificador; sin criptografía propia ni credenciales fijas |
 | P-08 | Sesión, expiración, alcance de revocación, manejo de solicitudes concurrentes | Pendiente (antes de G4) | Revocación efectiva en backend; no confiar en token obsoleto |
 | P-09 | Persistencia física, ORM/cliente si procede, aislamiento, migraciones | Pendiente (antes de G5) | PostgreSQL único; DA-003/008; transacciones y propiedad de datos |
@@ -599,5 +599,6 @@ Lectura de referencia según el ensayo (no se comprobó directamente el libro): 
 |---|---|---|---|
 | 0.1 | 2026-12-12 | Documento inicial | Propuesta inicial de línea base (`MES-IDENTITY-PLAN-001`) derivada de S1, S2 y DA-001–008 |
 | 0.2 | 2026-12-15 | Cabecera, §2.1, §4.3, §5.3, §7 (E2), §8, §8.1, §8.2, §10.1, §11, §13, §15 | Reconciliación con `docs/architecture/IDENTITY_ACCESS_DESIGN.md` v0.3 tras aprobación humana de E2-A (cierre de P-05 y P-06; P-04 y P-10 mantenidos pendientes; separación de fronteras `identity`/`configuration`/`audit` y verificación E2/E3/E5) |
+| 0.3 | 2026-12-16 | Cabecera, §2.1, §4.2, §4.3, §5.1, §11 (T-ID-16), §13 (P-04/P-06), §15 | Registro de decisiones aprobadas de P-04 en E3.2 (protección del último `SYSTEM_ADMIN` activo en desactivación y cambio de rol, auto-cambio de rol con otro administrador activo, no-op sin cambios efectivos; reactivación mantenida diferida) |
 
 Para futuras actualizaciones del plan, registrar versión, fecha, sección afectada, motivo, RF/CU/DA afectados, aprobación humana y evidencia. Mantener un solo documento vigente y evitar duplicar decisiones entre agentes. Toda modificación debe conservar la trazabilidad con las fuentes.

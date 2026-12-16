@@ -8,6 +8,7 @@
  * La garantía real de unicidad bajo concurrencia corresponde al adaptador
  * de almacenamiento (E5).
  */
+import type { RoleCode } from "../../../domain/role";
 import type { User } from "../../../domain/user";
 
 export type UniqueUserField = "loginIdentifier" | "email";
@@ -28,5 +29,6 @@ export interface UserRepository {
   findByLoginIdentifier(loginIdentifier: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   listAll(): Promise<readonly User[]>;
+  countActiveByRole(role: RoleCode): Promise<number>;
   save(user: User): Promise<void>;
 }

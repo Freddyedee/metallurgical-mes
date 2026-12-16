@@ -4,7 +4,7 @@
 
 - Proyecto: MES para plantas concentradoras de minerales.
 - Módulo seleccionado: Identidad y Control de Acceso.
-- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.2).
+- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.3).
 - Diseño de acceso y seguridad E2: `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3, aprobado en E2-A).
 - Registro de decisiones arquitectónicas: `docs/architecture/DECISIONS.md`.
 - Decisiones arquitectónicas aprobadas: DA-001 a DA-008 (incluye reconciliación de DA-006 como aprobada).
@@ -15,15 +15,17 @@
 - **Implementados y verificados localmente:**
   - **E1 — Dominio puro (`G1 aprobada`):** `RF-001 / CU-001` *(parcial: entidad `User` v1.1 y catálogo `Role`).*
   - **E2 — Dominio puro (verificado localmente; `G2` pendiente de cierre formal):** política RBAC fija (`RF-001`, `RF-002`, corte mínimo `RF-006`), política de bloqueo temporal P-05 (`RF-002 / CU-002`) y contrato/validador `LockoutPolicyConfig` (corte mínimo `RF-006`).
-  - **E3.1 — Aplicación con dobles en memoria (verificado localmente; `G3` pendiente):** casos de uso `CreateUser`, `GetUser`, `ListUsers`, contexto `AuthenticatedActorContext`, DTO administrativo `AdminUserDto`, errores tipados `IdentityApplicationError` y puertos mínimos de salida `UserRepository`, `AuditWriter` y `Clock` (`RF-001 / CU-001`, autorización servidor `RF-002`, corte mínimo `RF-007` para `USER_CREATED` y `ACCESS_DENIED`).
-- **Pendientes de etapas posteriores (`E3.2`–`E7`):**
-  - Casos de uso restantes de `E3` (`E3.2`–`E3.6`: edición de perfil, cambio de rol, desactivación, autenticación, bloqueo/desbloqueo, cierre y revocación de sesiones, configuración de seguridad en `configuration`; `activate()` diferido a P-04 y eventos adicionales/lecturas a P-10).
+  - **E3.1 — Aplicación con dobles en memoria (completada y aprobada):** casos de uso `CreateUser`, `GetUser`, `ListUsers`, contexto `AuthenticatedActorContext`, DTO administrativo `AdminUserDto`, errores tipados `IdentityApplicationError` y puertos mínimos de salida `UserRepository`, `AuditWriter` y `Clock` (`RF-001 / CU-001`, autorización servidor `RF-002`, corte mínimo `RF-007` para `USER_CREATED` y `ACCESS_DENIED`).
+  - **E3.2 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** casos de uso `UpdateUser`, `ChangeUserRole` y `DeactivateUser`, puerto `SessionService` (`revokeAllForUser`), conteo `countActiveByRole` y acciones de auditoría `USER_UPDATED`, `USER_ROLE_CHANGED` y `USER_DEACTIVATED` conforme a P-04 A/B/C (`RF-001 / CU-001`, `I-01`..`I-08`, `I-12`, `I-16`).
+  - **E3.3 — Aplicación con dobles en memoria (verificada localmente; en revisión humana):** caso de uso `Login`, DTO `LoginResult`, puerto `CredentialService`, `SessionService.createSession()`, código `INVALID_CREDENTIALS` y auditoría `LOGIN_FAILED` sin `LOGIN_SUCCEEDED` (`RF-002 / CU-002`, `I-09`, `I-11`, `I-16`).
+- **Pendientes de etapas posteriores (`E3.4`–`E7`):**
+  - Casos de uso restantes de `E3` (`E3.4`–`E3.6`: bloqueo temporal y desbloqueo administrativo, cierre y revocación de sesiones, verificación/resolución de sesiones en `Authorize`, configuración de seguridad en `configuration`; reactivación `activate()` diferida según P-04 D y eventos adicionales/lecturas según P-10).
   - Proveedor real de autenticación y provisión de credenciales (`E4`), persistencia PostgreSQL y migraciones (`E5`), e integración Next.js / UI (`E6`).
-- **Nota de alcance:** ningún requisito (`RF-001`, `RF-002`, `RF-006`, `RF-007`) está completado a nivel de sistema; la persistencia real y la autenticación **no** están implementadas. La evidencia de `E3.1` se verificó exclusivamente con dobles en memoria.
+- **Nota de alcance:** ningún requisito (`RF-001`, `RF-002`, `RF-006`, `RF-007`) está completado a nivel de sistema; la persistencia real y la autenticación real **no** están implementadas. La evidencia de `E3.1`–`E3.3` se verificó exclusivamente con dobles en memoria.
 
 ## Etapa actual
 
-E3.1 — Casos de uso iniciales de aplicación (`CreateUser`, `GetUser`, `ListUsers`) implementados y verificados con dobles en memoria; pendiente de revisión humana antes de avanzar a E3.2.
+E3.3 — Caso de uso `Login` con adaptadores de prueba implementado y verificado localmente; pendiente de revisión humana antes de avanzar a E3.4 (Gate G3 abierta).
 
 - **E0 (Validación de la línea base técnica):** completada.
 - **Gate G0:** aprobada por el responsable humano.
@@ -32,8 +34,11 @@ E3.1 — Casos de uso iniciales de aplicación (`CreateUser`, `GetUser`, `ListUs
 - **E2-A (Diseño de políticas de acceso y contratos del núcleo — `IDENTITY_ACCESS_DESIGN.md` v0.3):** aprobado por el responsable humano (P-05 y P-06 aprobados; P-04 y P-10 diferidos).
 - **E2 (Implementación de políticas RBAC, política de bloqueo P-05):** implementada y verificada localmente (ver «Resultados reales de E2»).
 - **Gate G2:** pendiente de cierre formal en este registro (revisión humana).
-- **E3.1 (Aplicación con dobles — `CreateUser`, `GetUser`, `ListUsers`):** implementada y verificada localmente con dobles en memoria (ver «Resultados reales de E3.1»).
-- **E3.2–E3.6 / Gate G3:** pendientes de revisión humana y ejecución progresiva. No aprobados.
+- **E3.1 (Aplicación con dobles — `CreateUser`, `GetUser`, `ListUsers`):** completada y aprobada por el responsable humano.
+- **E3.2 (Aplicación con dobles — `UpdateUser`, `ChangeUserRole`, `DeactivateUser` y `P-04` A/B/C):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.2»).
+- **E3.3 (Aplicación con dobles — `Login` con adaptadores de prueba):** implementada y verificada localmente con dobles en memoria (ver «Resultados reales de E3.3»; pendiente de revisión humana).
+- **E3.4–E3.6:** pendientes de ejecución progresiva.
+- **Gate G3:** abierta y pendiente de cierre (requiere completar E3.1–E3.6 y aprobación humana).
 
 ## Estado de preparación
 
@@ -45,7 +50,42 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 - `src/modules/identity/domain/user.ts`: entidad `User` (`create`, `updateProfile`, `changeRole`, `deactivate`, `reconstitute`), catálogo `USER_STATUSES` congelado, tipo `UserStatus` y errores `UserDomainError`.
 - `tests/unit/identity/user.test.ts`: pruebas unitarias del contrato de dominio v1.1 e inmutabilidad de catálogos.
 
-### Entregables de E3.1 (pendientes de revisión humana)
+### Entregables de E3.3 (pendientes de revisión humana)
+
+- `src/modules/identity/ports/outbound/credential-service.ts`: puerto mínimo `CredentialService` (`verifyPassword`).
+- `src/modules/identity/ports/outbound/session-service.ts`: ampliado con `createSession()` (`sessionId` secreto de servidor).
+- `src/modules/identity/ports/outbound/audit-writer.ts`: agregada acción `LOGIN_FAILED`.
+- `src/modules/identity/application/errors/identity-application-error.ts`: agregado código `INVALID_CREDENTIALS`.
+- `src/modules/identity/application/dto/login-result.dto.ts`: `LoginResult` (`sessionId`, `issuedAt` protegido por clausura, `actor` confiable congelado).
+- `src/modules/identity/application/use-cases/login.ts`: caso de uso `Login` (rechazo uniforme sin enumeración ni secretos, `LOGIN_FAILED` sin `LOGIN_SUCCEEDED` y sin `LockoutPolicy`).
+- `tests/unit/identity/fakes/in-memory-credential-service.ts`, ampliación de `in-memory-session-service.ts` y `tests/unit/identity/application/authentication-e3-3.test.ts` (7 pruebas de aplicación con dobles en memoria).
+
+### Resultados reales de E3.3 (2026-12-16)
+
+- Test (`npm test`): 182 pruebas aprobadas en 6 archivos (42 de E1 + 29 RBAC + 50 bloqueo + 26 E3.1 + 28 E3.2 + 7 E3.3).
+- Typecheck (`npm run typecheck`): aprobado (código de salida 0).
+- Lint (`npm run lint`): aprobado (código de salida 0).
+- Build (`npm run build`): aprobado (compilación exitosa).
+- `git diff --check`: sin problemas.
+
+### Entregables de E3.2 (aprobados)
+
+- `src/modules/identity/ports/outbound/session-service.ts`: puerto mínimo `SessionService` (`revokeAllForUser`).
+- `src/modules/identity/ports/outbound/repositories/user-repository.ts`: agregado `countActiveByRole(role)`.
+- `src/modules/identity/ports/outbound/audit-writer.ts`: agregadas acciones `USER_UPDATED`, `USER_ROLE_CHANGED` y `USER_DEACTIVATED`.
+- `src/modules/identity/application/errors/identity-application-error.ts`: agregados códigos `LAST_ACTIVE_ADMIN` y `SELF_DEACTIVATION`, más mapeos compartidos de errores de dominio/unicidad.
+- `src/modules/identity/application/use-cases/update-user.ts`, `change-user-role.ts`, `deactivate-user.ts`: casos de uso `UpdateUser`, `ChangeUserRole` y `DeactivateUser` conforme a `P-04` A/B/C.
+- `tests/unit/identity/fakes/in-memory-session-service.ts`, actualización de `in-memory-user-repository.ts` y `tests/unit/identity/application/user-management-e3-2.test.ts` (28 pruebas de aplicación con dobles en memoria).
+
+### Resultados reales de E3.2 (2026-12-16)
+
+- Test (`npm test`): 175 pruebas aprobadas en 5 archivos (42 de E1 + 29 RBAC + 50 bloqueo + 26 E3.1 + 28 E3.2).
+- Typecheck (`npm run typecheck`): aprobado (código de salida 0).
+- Lint (`npm run lint`): aprobado (código de salida 0).
+- Build (`npm run build`): aprobado (compilación exitosa).
+- `git diff --check`: sin problemas.
+
+### Entregables de E3.1 (aprobados)
 
 - `src/modules/identity/ports/outbound/clock.ts`: puerto `Clock`.
 - `src/modules/identity/ports/outbound/repositories/user-repository.ts`: puerto `UserRepository` (sin borrado físico) y `DuplicateUserError`.
@@ -100,9 +140,9 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 ## Siguiente tarea autorizada
 
-Revisión humana de la evidencia de E3.1 (y cierre formal de G2 si procede) antes de autorizar **E3.2** (`UpdateUser`, `ChangeUserRole`, `DeactivateUser`).
+Revisión humana de la evidencia de E3.3 antes de autorizar **E3.4** (integración de bloqueo temporal y desbloqueo administrativo).
 
-No modificar `User` v1.1 (`activate()` diferido a P-04), no avanzar a E3.2 ni comenzar proveedor de autenticación, adaptadores reales, PostgreSQL o UI sin aprobación humana.
+No modificar `User` v1.1 (`activate()` diferido según P-04 D), no avanzar a E3.4 ni implementar proveedor real de autenticación, PostgreSQL o UI sin aprobación humana.
 
 ## Restricciones temporales
 
@@ -116,7 +156,7 @@ Durante la etapa E3 se mantienen prohibidos:
 
 ## Siguiente objetivo
 
-Obtener revisión y aprobación humana de E3.1 para continuar con E3.2.
+Obtener revisión y aprobación humana de E3.3 antes de continuar con E3.4, manteniendo Gate G3 abierta.
 
 ## Historial de avances
 
@@ -125,3 +165,5 @@ Obtener revisión y aprobación humana de E3.1 para continuar con E3.2.
 - **2026-12-15 — E2-A aprobada y reconciliación documental preparada:** el responsable humano aprobó `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3), cerrando P-05 y P-06 y manteniendo diferidos P-04 y P-10; reconciliados `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.2) y `docs/PROJECT_STATUS.md`.
 - **2026-12-15 — E2 implementada (G2 pendiente):** política RBAC (`permissions.ts`) y política de bloqueo P-05 (`lockout-policy.ts`) con 79 pruebas unitarias nuevas; 121 pruebas, `typecheck`, `lint`, `build` y `git diff --check` aprobados localmente tras corregir inmutabilidad de `LockoutState.lockedUntil`.
 - **2026-12-16 — E3.1 implementada (en revisión humana):** implementados puertos mínimos (`Clock`, `UserRepository`, `AuditWriter`) y casos de uso `CreateUser`, `GetUser` y `ListUsers` con 26 pruebas de aplicación sobre dobles en memoria; 147 pruebas en 4 archivos, `typecheck`, `lint`, `build` y `git diff --check` aprobados localmente.
+- **2026-12-16 — E3.2 completada y aprobada; inicio de E3.3 autorizado:** el responsable humano aprobó formalmente `E3.2` (`SessionService`, `UpdateUser`, `ChangeUserRole`, `DeactivateUser`, P-04 A/B/C y 28 pruebas nuevas; 175 pruebas totales aprobadas en la verificación previa) y autorizó iniciar la preparación técnica READ-ONLY de `E3.3` manteniendo abierta Gate G3.
+- **2026-12-16 — E3.3 implementada (en revisión humana):** implementados `CredentialService`, `SessionService.createSession()`, `LoginResult`, `Login` y `LOGIN_FAILED` con 7 pruebas nuevas sobre dobles en memoria; 182 pruebas en 6 archivos, `typecheck`, `lint`, `build` y `git diff --check` aprobados localmente. Gate G3 permanece abierta.

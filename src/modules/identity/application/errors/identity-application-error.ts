@@ -1,3 +1,6 @@
+import type { UserDomainError } from "../../domain/user";
+import type { DuplicateUserError } from "../../ports/outbound/repositories/user-repository";
+
 /**
  * Errores tipados de la capa de aplicación de Identity.
  *
@@ -7,12 +10,15 @@
  */
 export type IdentityApplicationErrorCode =
   | "UNAUTHENTICATED"
+  | "INVALID_CREDENTIALS"
   | "FORBIDDEN"
   | "INVALID_INPUT"
   | "INVALID_ROLE"
   | "DUPLICATE_IDENTIFIER"
   | "DUPLICATE_EMAIL"
-  | "USER_NOT_FOUND";
+  | "USER_NOT_FOUND"
+  | "LAST_ACTIVE_ADMIN"
+  | "SELF_DEACTIVATION";
 
 export class IdentityApplicationError extends Error {
   readonly code: IdentityApplicationErrorCode;
@@ -24,4 +30,15 @@ export class IdentityApplicationError extends Error {
     this.code = code;
     this.field = field;
   }
+}
+
+export function mapUserDomainError(error: UserDomainError): IdentityApplicationError {
+  return new IdentityApplicationError(error.code, error.message, error.field);
+}
+
+export function mapDuplicateUserError(error: DuplicateUserError): IdentityApplicationError {
+  if (error.field === "loginIdentifier") {
+    return new IdentityApplicationError("DUPLICATE_IDENTIFIER", "El identificador de acceso ya existe", "loginIdentifier");
+  }
+  return new IdentityApplicationError("DUPLICATE_EMAIL", "El correo electrónico ya existe", "email");
 }
