@@ -4,12 +4,12 @@
 | Control documental | Valor |
 |---|---|
 | Identificador | MES-IDENTITY-PLAN-001 |
-| Versión | 0.3 — reconciliada tras aprobación parcial de P-04 en E3.2 |
-| Fecha | 2026-12-16 |
+| Versión | 0.4 — reconciliada tras cierre formal de Gate G3 |
+| Fecha | 2026-12-17 |
 | Ubicación recomendada | `docs/IDENTITY_IMPLEMENTATION_PLAN.md` |
 | Alcance | Módulo 0, sub-bloque 0.1 (RF-001, RF-002, CU-001, CU-002) y dependencias mínimas de RF-006 y RF-007 |
 | Método | Proceso Unificado Ágil, prácticas Scrum, desarrollo incremental desde el núcleo hacia los adaptadores |
-| Estado del repositorio | Dominio E1/E2 y casos de uso E3.1/E3.2 implementados con dobles en memoria; E3.3–E3.6 y Gate G3 pendientes de ejecución y revisión humana |
+| Estado del repositorio | Dominio E1/E2 (`G2` cerrada) y aplicación con dobles E3.1–E3.6 (`Gate G3` cerrada formalmente; 238 pruebas en 10 archivos); E4–E7 pendientes de autorización y ejecución |
 | Autoridad de aprobación | Responsable humano del proyecto; ningún agente puede ampliar el alcance por iniciativa propia |
 
 > **Propósito:** este documento es una guía de ejecución, revisión y control para el equipo humano y los agentes de IA. No es un informe de implementación realizada, ni reemplaza la especificación original de requisitos. No autoriza automáticamente todas las propuestas técnicas que contiene. Antes de iniciar cada etapa deben resolverse sus decisiones pendientes y aprobarse su diseño.
@@ -515,15 +515,15 @@ Resolver únicamente la que bloquea la etapa actual. No es una invitación a ana
 | P-01 | Inspección real de repositorio y alineación de estructura/scripts | Resuelta (G0) | Conservar trabajo existente; evidencias reales |
 | P-02 | Atributos de identidad, formato/normalización de identificador y correo, campos editables | Resuelta (G1) | Contrato `User` v1.1; unicidad en almacenamiento pendiente para E3/E5 |
 | P-03 | Código de roles y representación de `User`/`Role`/estado | Resuelta (G1) | Ocho roles oficiales congelados en `ROLE_CODES`; `UserStatus` `ACTIVE`/`INACTIVE` |
-| P-04 | A/B/C: protección del último `SYSTEM_ADMIN` activo en desactivación y cambio de rol, auto-cambio de rol con otro administrador activo, y operaciones sin cambios como no-op. D: reactivación (`User.activate()` / `ActivateUser`) | Parcialmente resuelta en E3.2 (A/B/C aprobadas; D reactivación diferida) | No modificar `User` v1.1 ni exponer reactivación hasta aprobación explícita |
+| P-04 | A/B/C: protección del último `SYSTEM_ADMIN` activo en desactivación y cambio de rol, auto-cambio de rol con otro administrador activo, y operaciones sin cambios como no-op. D: reactivación (`User.activate()` / `ActivateUser`) | Parcialmente resuelta (A/B/C aprobadas en E3.2; D mantenida diferida al cierre de G3, reevaluar antes de cerrar M0.1) | No modificar `User` v1.1 ni exponer reactivación hasta aprobación explícita |
 | P-05 | Semántica de umbral (`>=`), límites inclusivos (`3/5/10`, `5/15/60`), expiración (`now >= lockedUntil`), reinicio, reducción de umbral, desbloqueo manual y relación con sesiones abiertas | Aprobada en E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) | Implementación y verificación unitaria en E2 (G2); pruebas concurrentes en E5 |
 | P-06 | Confirmación de desbloqueo manual (`identity.users.unlock`), revocación total de sesiones de otro usuario (`identity.users.revokeSessions`), `session.logout` propio y anti-lockout base | Aprobada en E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) | Verificación de orquestación en E3 y revocación real en E4/E5 |
 | P-07 | Proveedor de auth, alta/provisión inicial de credenciales y primer administrador | Pendiente (antes de G4) | Login por identificador; sin criptografía propia ni credenciales fijas |
 | P-08 | Sesión, expiración, alcance de revocación, manejo de solicitudes concurrentes | Pendiente (antes de G4) | Revocación efectiva en backend; no confiar en token obsoleto |
 | P-09 | Persistencia física, ORM/cliente si procede, aislamiento, migraciones | Pendiente (antes de G5) | PostgreSQL único; DA-003/008; transacciones y propiedad de datos |
-| P-10 | Auditoría de actor no identificado, política de datos sensibles, fallos, lecturas y eventos adicionales (`USER_ACTIVATED`, `USER_SESSIONS_REVOKED`) | Pendiente (antes de G3/G4) | RF-007, no registrar secretos; `ACCOUNT_UNLOCKED` ya confirmado en P-05/P-06 |
+| P-10 | Auditoría de actor no identificado, política de datos sensibles, fallos, lecturas y eventos adicionales (`USER_ACTIVATED`, `USER_SESSIONS_REVOKED`, `LOGIN_SUCCEEDED`, `LOGOUT_SUCCEEDED`) | Trasladada formalmente a E4 al cierre de G3 (condición obligatoria para G4; `D4`/`D5` de E3.6 conservadas; `USER_ACTIVATED` sujeta a P-04 D) | RF-007, no registrar secretos; coordinar con P-07, P-08 y estrategia transaccional |
 | P-11 | Rutas Next.js, punto de composición, transporte, mensajes seguros | Pendiente (antes de G6) | No acoplar dominio; validar permisos en servidor |
-| P-12 | Formalización DA-009, alcance parcial RF-006/007 y reconciliación de prioridad global con ensayo | Pendiente (antes de cierre correspondiente) | No sustituir identificadores ni declarar otros incrementos completos |
+| P-12 | Formalización DA-009, alcance parcial RF-006/007 y reconciliación de prioridad global con ensayo | Ratificada en cierre de G3: `DA-009` pendiente hasta E4/E5; alcance parcial RF-001/002/006/007 vigente | No formalizar `DA-009` sin aprobación explícita antes de migraciones E5; conservar DA-001–008 |
 
 | Riesgo | Mitigación | Evidencia |
 |---|---|---|
@@ -600,5 +600,6 @@ Lectura de referencia según el ensayo (no se comprobó directamente el libro): 
 | 0.1 | 2026-12-12 | Documento inicial | Propuesta inicial de línea base (`MES-IDENTITY-PLAN-001`) derivada de S1, S2 y DA-001–008 |
 | 0.2 | 2026-12-15 | Cabecera, §2.1, §4.3, §5.3, §7 (E2), §8, §8.1, §8.2, §10.1, §11, §13, §15 | Reconciliación con `docs/architecture/IDENTITY_ACCESS_DESIGN.md` v0.3 tras aprobación humana de E2-A (cierre de P-05 y P-06; P-04 y P-10 mantenidos pendientes; separación de fronteras `identity`/`configuration`/`audit` y verificación E2/E3/E5) |
 | 0.3 | 2026-12-16 | Cabecera, §2.1, §4.2, §4.3, §5.1, §11 (T-ID-16), §13 (P-04/P-06), §15 | Registro de decisiones aprobadas de P-04 en E3.2 (protección del último `SYSTEM_ADMIN` activo en desactivación y cambio de rol, auto-cambio de rol con otro administrador activo, no-op sin cambios efectivos; reactivación mantenida diferida) |
+| 0.4 | 2026-12-17 | Cabecera, §13 (`P-04`, `P-10`, `P-12`) | Reconciliación tras cierre formal de Gate G3 (E3.1–E3.6 completadas con 238 pruebas; `P-04 D` diferida hasta antes de cerrar M0.1; `P-10` trasladada a E4 como condición de G4; `DA-009` pendiente hasta E4/E5) |
 
 Para futuras actualizaciones del plan, registrar versión, fecha, sección afectada, motivo, RF/CU/DA afectados, aprobación humana y evidencia. Mantener un solo documento vigente y evitar duplicar decisiones entre agentes. Toda modificación debe conservar la trazabilidad con las fuentes.

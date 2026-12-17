@@ -4,7 +4,7 @@
 
 - Proyecto: MES para plantas concentradoras de minerales.
 - Módulo seleccionado: Identidad y Control de Acceso.
-- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.3).
+- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.4).
 - Diseño de acceso y seguridad E2: `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3, aprobado en E2-A).
 - Registro de decisiones arquitectónicas: `docs/architecture/DECISIONS.md`.
 - Decisiones arquitectónicas aprobadas: DA-001 a DA-008 (incluye reconciliación de DA-006 como aprobada).
@@ -21,14 +21,14 @@
   - **E3.4 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** puertos `LockoutStateRepository` y `SecurityPolicyReader` (solo lectura), integración de `LockoutPolicy` en `Login`, caso de uso `UnlockUser` y auditoría `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` conforme a P-05 y P-06 (`RF-002 / CU-002`, corte mínimo `RF-006` y `RF-007`, `I-09`..`I-12`, `I-14`, `I-16`).
   - **E3.5 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** puerto público `AuthorizationService`, ampliación de `SessionService` (`resolveSession`, `revokeSession`), casos de uso `Authorize`, `Logout` y `RevokeUserSessions`, y error tipado `SELF_SESSION_REVOCATION` manteniendo P-10 diferido sin `LOGOUT_SUCCEEDED` ni `USER_SESSIONS_REVOKED` (`RF-001`, `RF-002 / CU-002`, `DA-002`, `I-08`, `I-12`, `I-13`, `I-16`).
   - **E3.6 — Aplicación con dobles en memoria (completada, verificada y aprobada por el responsable humano):** corte mínimo del módulo `configuration` con casos de uso `GetSecurityPolicy` (`security.policy.read`) y `UpdateSecurityPolicy` (`security.policy.update`), contratos `ConfigurationSecurityPolicyReader` (`SecurityPolicySnapshot` con revisión opaca) y `SecurityPolicyWriter` (`commitChange` atómico con evento `SECURITY_POLICY_CHANGED` bajo categoría `TECHNICAL_GOVERNANCE_AND_MASTER_DATA` y sin duplicación en comando), adaptador `ConfigurationSecurityPolicyReaderAdapter` hacia `SecurityPolicyReader` de `identity`, aislamiento de errores `SecurityPolicyUnavailableError` / `DEPENDENCY_FAILURE` en `Login`, doble en memoria de estado lógico único (`C-01`–`C-08`), suite contractual reutilizable (9 pruebas) y pruebas de aplicación y colaboración intermodular (20 pruebas) (`RF-006 / CU-006` parcial, `RF-002 / CU-002`, `RF-007` parcial, `DA-002`..`DA-008`, `I-10`, `I-12`, `I-15`, `I-16`).
-- **Pendientes de etapas posteriores (`G3` y `E4`–`E7`):**
-  - Evaluación y cierre formal de `Gate G3` (reactivación `activate()` diferida según P-04 D y resolución integral de eventos adicionales/lecturas según P-10).
+- **Pendientes de etapas posteriores (`E4`–`E7`):**
+  - Resolución integral de `P-10` (condición obligatoria para cerrar `Gate G4`) y formalización de `DA-009` antes de autorizar migraciones en `E5`; reevaluación de `P-04 D` (reactivación de usuarios) antes del cierre definitivo de `M0.1`.
   - Proveedor real de autenticación, estrategia transaccional y provisión de credenciales (`E4`), persistencia PostgreSQL y migraciones (`E5`), e integración Next.js / UI (`E6`).
 - **Nota de alcance:** ningún requisito (`RF-001`, `RF-002`, `RF-006`, `RF-007`) ni `M0.3` están completados a nivel de sistema; la persistencia real y la autenticación real **no** están implementadas. La evidencia de `E3.1`–`E3.6` se verificó exclusivamente con dobles en memoria.
 
 ## Etapa actual
 
-E3.6 completada y aprobada por el responsable humano (238 pruebas aprobadas en 10 archivos: 209 previas + 29 nuevas de E3.6); **Gate G3** permanece abierta y pendiente de cierre formal.
+**E3 (E3.1–E3.6) completada y Gate G3 cerrada formalmente por el responsable humano** (117 pruebas incorporadas durante E3; **238 pruebas aprobadas en 10 archivos** en `12f8d0a`). **E4** permanece pendiente de autorización para su refinamiento.
 
 - **E0 (Validación de la línea base técnica):** completada.
 - **Gate G0:** aprobada por el responsable humano.
@@ -43,7 +43,8 @@ E3.6 completada y aprobada por el responsable humano (238 pruebas aprobadas en 1
 - **E3.4 (Aplicación con dobles — Bloqueo temporal en `Login` y `UnlockUser`):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.4»).
 - **E3.5 (Aplicación con dobles — `Authorize`, `Logout` y `RevokeUserSessions`):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.5»).
 - **E3.6 (Aplicación con dobles — Configuración mínima de seguridad en `configuration`):** completada, verificada y aprobada por el responsable humano (ver «Resultados reales de E3.6»).
-- **Gate G3:** abierta y pendiente de cierre (requiere aprobación humana formal de cierre de G3; no cerrada automáticamente tras E3.6).
+- **Gate G3:** cerrada formalmente por el responsable humano (2026-12-17), ratificando el diferimiento de `P-04 D` (reevaluar antes de cerrar `M0.1`), el traslado de `P-10` como condición obligatoria para `G4` y la permanencia de `DA-009` pendiente (`P-12`) hasta `E4`/`E5`.
+- **E4 (Decisiones técnicas y transaccionales):** pendiente de autorización humana (`Backlog`).
 
 ## Estado de preparación
 
@@ -199,9 +200,9 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 ## Siguiente tarea autorizada
 
-Evaluación humana de cierre de **Gate G3** (resolución de decisiones pendientes de `P-04`/`P-10` según corresponda antes de autorizar `E4`).
+Refinamiento y autorización humana de **E4** (selección técnica de autenticación, estrategia transaccional, `P-07`, `P-08`, resolución integral de `P-10` y evaluación de `DA-009`).
 
-No modificar `User` v1.1 (`activate()` diferido según P-04 D), no iniciar `E4`, no cerrar `Gate G3` ni implementar proveedor real de autenticación, PostgreSQL o UI sin aprobación humana.
+No modificar `User` v1.1 (`activate()` diferido según P-04 D), no formalizar `DA-009` sin aprobación explícita, no iniciar `E4` ni implementar proveedor real de autenticación, PostgreSQL o UI sin autorización humana.
 
 ## Restricciones temporales
 
@@ -215,7 +216,7 @@ Durante la etapa E3 se mantienen prohibidos:
 
 ## Siguiente objetivo
 
-Evaluar y aprobar formalmente **Gate G3** previa autorización humana, manteniendo **E4** sin iniciar hasta recibir autorización expresa.
+Iniciar **E4** previa autorización humana, resolviendo `P-07`, `P-08`, `P-10` (obligatorio para `G4`) y evaluando `DA-009` antes de autorizar migraciones en `E5`.
 
 ## Historial de avances
 
@@ -228,4 +229,4 @@ Evaluar y aprobar formalmente **Gate G3** previa autorización humana, mantenien
 - **2026-12-16 — E3.3 completada y aprobada:** implementados `CredentialService`, `SessionService.createSession()`, `LoginResult`, `Login` y `LOGIN_FAILED` con 7 pruebas nuevas sobre dobles en memoria; 182 pruebas en 6 archivos aprobadas y registradas en el commit `fe6e266`.
 - **2026-12-16 — E3.4 completada y aprobada:** creados `LockoutStateRepository` y `SecurityPolicyReader`, integrada `LockoutPolicy` en `Login`, implementado `UnlockUser` (con semántica *no-op* cuando `failedAttempts === 0 && lockedUntil === null` y propagación de fallos de `AuditWriter` con estado parcial pendiente de atomicidad en E5) y añadidas acciones `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` con 14 pruebas nuevas sobre dobles en memoria; 196 pruebas en 7 archivos aprobadas y publicadas en el commit `3da1053`.
 - **2026-12-16 — E3.5 completada y aprobada; cierre formal de Gate G2:** el responsable humano aprobó formalmente el cierre de **Gate G2** (`E2`), confirmó la aprobación de **E3.4** (`3da1053`, 14 pruebas propias / 196 acumuladas) y aprobó **E3.5** (`499f039`, puerto público `AuthorizationService`, `SessionService` ampliado con `resolveSession`/`revokeSession`, `Authorize`, `Logout`, `RevokeUserSessions`, `SELF_SESSION_REVOCATION` y 13 pruebas nuevas; **209 pruebas aprobadas en 8 archivos**, `typecheck`, `lint`, `build` y `git diff --check` satisfactorios). **E3.6** queda como siguiente incremento pendiente y **Gate G3** permanece abierta.
-- **2026-12-17 — Checkpoint documental publicado (`1b20465`) y E3.6 completada y aprobada:** publicado el checkpoint documental previo `1b20465`, implementado el corte mínimo de `configuration` (`GetSecurityPolicy`, `UpdateSecurityPolicy`, `ConfigurationSecurityPolicyReader`, `SecurityPolicyWriter.commitChange()` con control optimista por revisiones opacas, `ConfigurationSecurityPolicyReaderAdapter`, aislamiento C-03/C-06 con `identity`, doble consistente en memoria y suite contractual reutilizable) y aprobado por el responsable humano tras incorporar la comprobación contractual de rechazo directo de políticas inválidas en `SecurityPolicyWriter` (**29 pruebas nuevas**: 9 contractuales + 20 aplicación/colaboración; **238 pruebas aprobadas en 10 archivos**, `typecheck`, `lint`, `build` y `git diff --check` satisfactorios). **Gate G3** permanece abierta.
+- **2026-12-17 — Cierre formal de Gate G3 y ratificación de decisiones (`P-04 D`, `P-10`, `P-12`):** el responsable humano aprobó formalmente el cierre de **E3** y **Gate G3** sobre la línea base `12f8d0a` (**117 pruebas de E3**, **238 pruebas acumuladas en 10 archivos**), ratificando: (a) `P-04 D` mantenida diferida (`User` v1.1 sin `activate()`, reevaluar antes del cierre de `M0.1`); (b) `P-10` trasladada formalmente a `E4` como condición obligatoria para cerrar `G4` (conservando `D4`/`D5` de `E3.6`); y (c) `P-12` con `DA-009` pendiente de formalización hasta `E4`/`E5`, manteniendo el alcance parcial de `RF-001`, `RF-002`, `RF-006` y `RF-007`. **E4** permanece en `Backlog` sin iniciar.
