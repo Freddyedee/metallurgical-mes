@@ -11,7 +11,30 @@
  * sin duplicar la matriz de permisos ni exponer `sessionId`.
  */
 import type { Permission } from "../../domain/permissions";
-import type { RoleCode } from "../../domain/role";
+import { isRoleCode, type RoleCode } from "../../domain/role";
+
+export { isRoleCode };
+export type { Permission, RoleCode };
+
+export type AuthorizationRejectionCode = "UNAUTHENTICATED" | "FORBIDDEN";
+
+export interface AuthorizationRejection {
+  readonly code: AuthorizationRejectionCode;
+  readonly message: string;
+}
+
+/**
+ * Comprobación contractual de rechazos de autorización emitidos por `AuthorizationService`.
+ * Permite a módulos consumidores distinguir denegaciones de seguridad sin acoplarse a
+ * clases internas de `identity/application` (DA-002, C-03).
+ */
+export function isAuthorizationRejection(error: unknown): error is Error & AuthorizationRejection {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  const candidate = error as Error & { readonly code?: unknown };
+  return candidate.code === "UNAUTHENTICATED" || candidate.code === "FORBIDDEN";
+}
 
 export interface VerifiedActor {
   readonly actorId: string;

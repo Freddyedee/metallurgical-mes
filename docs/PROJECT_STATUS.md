@@ -20,14 +20,15 @@
   - **E3.3 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** caso de uso `Login`, DTO `LoginResult`, puerto `CredentialService`, `SessionService.createSession()`, código `INVALID_CREDENTIALS` y auditoría `LOGIN_FAILED` sin `LOGIN_SUCCEEDED` (`RF-002 / CU-002`, `I-09`, `I-11`, `I-16`).
   - **E3.4 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** puertos `LockoutStateRepository` y `SecurityPolicyReader` (solo lectura), integración de `LockoutPolicy` en `Login`, caso de uso `UnlockUser` y auditoría `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` conforme a P-05 y P-06 (`RF-002 / CU-002`, corte mínimo `RF-006` y `RF-007`, `I-09`..`I-12`, `I-14`, `I-16`).
   - **E3.5 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** puerto público `AuthorizationService`, ampliación de `SessionService` (`resolveSession`, `revokeSession`), casos de uso `Authorize`, `Logout` y `RevokeUserSessions`, y error tipado `SELF_SESSION_REVOCATION` manteniendo P-10 diferido sin `LOGOUT_SUCCEEDED` ni `USER_SESSIONS_REVOKED` (`RF-001`, `RF-002 / CU-002`, `DA-002`, `I-08`, `I-12`, `I-13`, `I-16`).
-- **Pendientes de etapas posteriores (`E3.6`–`E7`):**
-  - Caso de uso restante de `E3` (`E3.6`: configuración mínima editable de seguridad en `configuration` consumiendo `AuthorizationService` de `identity`; reactivación `activate()` diferida según P-04 D y eventos adicionales/lecturas según P-10).
-  - Proveedor real de autenticación y provisión de credenciales (`E4`), persistencia PostgreSQL y migraciones (`E5`), e integración Next.js / UI (`E6`).
-- **Nota de alcance:** ningún requisito (`RF-001`, `RF-002`, `RF-006`, `RF-007`) está completado a nivel de sistema; la persistencia real y la autenticación real **no** están implementadas. La evidencia de `E3.1`–`E3.5` se verificó exclusivamente con dobles en memoria.
+  - **E3.6 — Aplicación con dobles en memoria (completada, verificada y aprobada por el responsable humano):** corte mínimo del módulo `configuration` con casos de uso `GetSecurityPolicy` (`security.policy.read`) y `UpdateSecurityPolicy` (`security.policy.update`), contratos `ConfigurationSecurityPolicyReader` (`SecurityPolicySnapshot` con revisión opaca) y `SecurityPolicyWriter` (`commitChange` atómico con evento `SECURITY_POLICY_CHANGED` bajo categoría `TECHNICAL_GOVERNANCE_AND_MASTER_DATA` y sin duplicación en comando), adaptador `ConfigurationSecurityPolicyReaderAdapter` hacia `SecurityPolicyReader` de `identity`, aislamiento de errores `SecurityPolicyUnavailableError` / `DEPENDENCY_FAILURE` en `Login`, doble en memoria de estado lógico único (`C-01`–`C-08`), suite contractual reutilizable (9 pruebas) y pruebas de aplicación y colaboración intermodular (20 pruebas) (`RF-006 / CU-006` parcial, `RF-002 / CU-002`, `RF-007` parcial, `DA-002`..`DA-008`, `I-10`, `I-12`, `I-15`, `I-16`).
+- **Pendientes de etapas posteriores (`G3` y `E4`–`E7`):**
+  - Evaluación y cierre formal de `Gate G3` (reactivación `activate()` diferida según P-04 D y resolución integral de eventos adicionales/lecturas según P-10).
+  - Proveedor real de autenticación, estrategia transaccional y provisión de credenciales (`E4`), persistencia PostgreSQL y migraciones (`E5`), e integración Next.js / UI (`E6`).
+- **Nota de alcance:** ningún requisito (`RF-001`, `RF-002`, `RF-006`, `RF-007`) ni `M0.3` están completados a nivel de sistema; la persistencia real y la autenticación real **no** están implementadas. La evidencia de `E3.1`–`E3.6` se verificó exclusivamente con dobles en memoria.
 
 ## Etapa actual
 
-E3.5 completada y aprobada por el responsable humano (209 pruebas aprobadas en 8 archivos); E3.6 es el siguiente incremento pendiente (Gate G3 abierta).
+E3.6 completada y aprobada por el responsable humano (238 pruebas aprobadas en 10 archivos: 209 previas + 29 nuevas de E3.6); **Gate G3** permanece abierta y pendiente de cierre formal.
 
 - **E0 (Validación de la línea base técnica):** completada.
 - **Gate G0:** aprobada por el responsable humano.
@@ -41,8 +42,8 @@ E3.5 completada y aprobada por el responsable humano (209 pruebas aprobadas en 8
 - **E3.3 (Aplicación con dobles — `Login` con adaptadores de prueba):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.3»).
 - **E3.4 (Aplicación con dobles — Bloqueo temporal en `Login` y `UnlockUser`):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.4»).
 - **E3.5 (Aplicación con dobles — `Authorize`, `Logout` y `RevokeUserSessions`):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.5»).
-- **E3.6:** pendiente de ejecución (`Backlog`).
-- **Gate G3:** abierta y pendiente de cierre (requiere completar E3.1–E3.6 y aprobación humana).
+- **E3.6 (Aplicación con dobles — Configuración mínima de seguridad en `configuration`):** completada, verificada y aprobada por el responsable humano (ver «Resultados reales de E3.6»).
+- **Gate G3:** abierta y pendiente de cierre (requiere aprobación humana formal de cierre de G3; no cerrada automáticamente tras E3.6).
 
 ## Estado de preparación
 
@@ -53,6 +54,25 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 - `src/modules/identity/domain/role.ts`: catálogo cerrado de ocho roles oficiales (`ROLE_CODES` congelado), tipo `RoleCode` y validación en tiempo de ejecución `isRoleCode()`.
 - `src/modules/identity/domain/user.ts`: entidad `User` (`create`, `updateProfile`, `changeRole`, `deactivate`, `reconstitute`), catálogo `USER_STATUSES` congelado, tipo `UserStatus` y errores `UserDomainError`.
 - `tests/unit/identity/user.test.ts`: pruebas unitarias del contrato de dominio v1.1 e inmutabilidad de catálogos.
+
+### Entregables de E3.6 (aprobados)
+
+- `src/modules/configuration/ports/outbound/clock.ts`: puerto `Clock` del módulo `configuration`.
+- `src/modules/configuration/ports/outbound/configuration-security-policy-reader.ts`: `SECURITY_POLICY_TARGET_ID`, `SecurityPolicySnapshot` (con revisión opaca e inmutabilidad profunda) y `ConfigurationSecurityPolicyReader`.
+- `src/modules/configuration/ports/outbound/security-policy-writer.ts`: contrato único `SecurityPolicyWriter` (`commitChange`), comando sin redundancias `CommitSecurityPolicyChangeCommand`, evento `SecurityPolicyChangedAuditEvent` (`TECHNICAL_GOVERNANCE_AND_MASTER_DATA` / `SECURITY_POLICY_CHANGED`) y errores contractuales `SecurityPolicyConflictError` y `SecurityPolicyPersistenceError`.
+- `src/modules/configuration/application/dto/security-policy.dto.ts` y `src/modules/configuration/application/errors/configuration-application-error.ts`: DTOs públicos inmutables sin `revision` y errores controlados `ConfigurationApplicationError` (`CONFLICT` vs `DEPENDENCY_FAILURE` con `CONFIRMED_FAILURE` / `INDETERMINATE`).
+- `src/modules/configuration/application/use-cases/get-security-policy.ts` y `update-security-policy.ts`: casos de uso `GetSecurityPolicy` y `UpdateSecurityPolicy` autorizados mediante `AuthorizationService` de `identity`.
+- `src/modules/configuration/adapters/outbound/configuration-security-policy-reader-adapter.ts`: adaptador hacia `SecurityPolicyReader` de `identity`, más ajustes mínimos de frontera en `identity` (`isAuthorizationRejection`, `SecurityPolicyUnavailableError` y aislamiento fail-closed `DEPENDENCY_FAILURE` en `Login`).
+- `tests/unit/configuration/fakes/in-memory-security-policy-store.ts`, `tests/unit/configuration/contracts/security-policy-store.contract.ts`, `tests/unit/configuration/contracts/in-memory-security-policy-store.contract.test.ts` (9 pruebas contractuales reutilizables) y `tests/unit/configuration/application/security-policy-e3-6.test.ts` (20 pruebas de aplicación, fronteras y colaboración funcional con `Authorize` y `Login`).
+- **Cumplimiento y limitaciones:** satisface `D1`–`D10` y `C-01`–`C-08`; las pruebas sobre `InMemorySecurityPolicyStore` verifican el contrato lógico y la orquestación de aplicación, pero no demuestran transacciones ACID reales, aislamiento concurrente, rollback físico ni durabilidad en PostgreSQL (E5) ni el control de formularios obsoletos en UI (E6).
+
+### Resultados reales de E3.6 (2026-12-17)
+
+- Test (`npm test`): 238 pruebas aprobadas en 10 archivos (209 existentes intactas + 9 contractuales de `SecurityPolicyStore` + 20 de aplicación y colaboración intermodular E3.6).
+- Typecheck (`npm run typecheck`): aprobado (código de salida 0).
+- Lint (`npm run lint`): aprobado (código de salida 0).
+- Build (`npm run build`): aprobado (compilación exitosa).
+- `git diff --check`: sin problemas.
 
 ### Entregables de E3.5 (aprobados)
 
@@ -179,9 +199,9 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 ## Siguiente tarea autorizada
 
-**E3.6** (corte mínimo de configuración de seguridad `RF-006` en el módulo `configuration` consumiendo `AuthorizationService` de `identity`) es el siguiente incremento pendiente, sujeto a aprobación humana de las decisiones pendientes de auditoría (`P-10`) y semántica *no-op* antes de su implementación (Gate G3 permanece abierta).
+Evaluación humana de cierre de **Gate G3** (resolución de decisiones pendientes de `P-04`/`P-10` según corresponda antes de autorizar `E4`).
 
-No modificar `User` v1.1 (`activate()` diferido según P-04 D), no iniciar la implementación de E3.6 ni implementar proveedor real de autenticación, PostgreSQL o UI sin aprobación humana.
+No modificar `User` v1.1 (`activate()` diferido según P-04 D), no iniciar `E4`, no cerrar `Gate G3` ni implementar proveedor real de autenticación, PostgreSQL o UI sin aprobación humana.
 
 ## Restricciones temporales
 
@@ -195,7 +215,7 @@ Durante la etapa E3 se mantienen prohibidos:
 
 ## Siguiente objetivo
 
-Resolver las decisiones pendientes de **E3.6** e implementar el corte mínimo de configuración de seguridad (`RF-006` en `configuration`) previa autorización humana, manteniendo Gate G3 abierta hasta completar E3.1–E3.6.
+Evaluar y aprobar formalmente **Gate G3** previa autorización humana, manteniendo **E4** sin iniciar hasta recibir autorización expresa.
 
 ## Historial de avances
 
@@ -208,3 +228,4 @@ Resolver las decisiones pendientes de **E3.6** e implementar el corte mínimo de
 - **2026-12-16 — E3.3 completada y aprobada:** implementados `CredentialService`, `SessionService.createSession()`, `LoginResult`, `Login` y `LOGIN_FAILED` con 7 pruebas nuevas sobre dobles en memoria; 182 pruebas en 6 archivos aprobadas y registradas en el commit `fe6e266`.
 - **2026-12-16 — E3.4 completada y aprobada:** creados `LockoutStateRepository` y `SecurityPolicyReader`, integrada `LockoutPolicy` en `Login`, implementado `UnlockUser` (con semántica *no-op* cuando `failedAttempts === 0 && lockedUntil === null` y propagación de fallos de `AuditWriter` con estado parcial pendiente de atomicidad en E5) y añadidas acciones `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` con 14 pruebas nuevas sobre dobles en memoria; 196 pruebas en 7 archivos aprobadas y publicadas en el commit `3da1053`.
 - **2026-12-16 — E3.5 completada y aprobada; cierre formal de Gate G2:** el responsable humano aprobó formalmente el cierre de **Gate G2** (`E2`), confirmó la aprobación de **E3.4** (`3da1053`, 14 pruebas propias / 196 acumuladas) y aprobó **E3.5** (`499f039`, puerto público `AuthorizationService`, `SessionService` ampliado con `resolveSession`/`revokeSession`, `Authorize`, `Logout`, `RevokeUserSessions`, `SELF_SESSION_REVOCATION` y 13 pruebas nuevas; **209 pruebas aprobadas en 8 archivos**, `typecheck`, `lint`, `build` y `git diff --check` satisfactorios). **E3.6** queda como siguiente incremento pendiente y **Gate G3** permanece abierta.
+- **2026-12-17 — Checkpoint documental publicado (`1b20465`) y E3.6 completada y aprobada:** publicado el checkpoint documental previo `1b20465`, implementado el corte mínimo de `configuration` (`GetSecurityPolicy`, `UpdateSecurityPolicy`, `ConfigurationSecurityPolicyReader`, `SecurityPolicyWriter.commitChange()` con control optimista por revisiones opacas, `ConfigurationSecurityPolicyReaderAdapter`, aislamiento C-03/C-06 con `identity`, doble consistente en memoria y suite contractual reutilizable) y aprobado por el responsable humano tras incorporar la comprobación contractual de rechazo directo de políticas inválidas en `SecurityPolicyWriter` (**29 pruebas nuevas**: 9 contractuales + 20 aplicación/colaboración; **238 pruebas aprobadas en 10 archivos**, `typecheck`, `lint`, `build` y `git diff --check` satisfactorios). **Gate G3** permanece abierta.

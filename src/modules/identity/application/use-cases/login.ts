@@ -11,10 +11,12 @@
  */
 import {
   INITIAL_LOCKOUT_STATE,
+  LockoutPolicyError,
   createLockoutPolicyConfig,
   evaluatePreAuthentication,
   registerFailedAttempt,
   registerSuccessfulAuthentication,
+  type LockoutPolicyConfig,
   type LockoutState,
 } from "../../domain/lockout-policy";
 import type { AuditWriter } from "../../ports/outbound/audit-writer";
@@ -22,7 +24,10 @@ import type { Clock } from "../../ports/outbound/clock";
 import type { CredentialService } from "../../ports/outbound/credential-service";
 import type { LockoutStateRepository } from "../../ports/outbound/repositories/lockout-state-repository";
 import type { UserRepository } from "../../ports/outbound/repositories/user-repository";
-import type { SecurityPolicyReader } from "../../ports/outbound/security-policy-reader";
+import {
+  SecurityPolicyUnavailableError,
+  type SecurityPolicyReader,
+} from "../../ports/outbound/security-policy-reader";
 import type { SessionService } from "../../ports/outbound/session-service";
 import type { AuthenticatedActorContext } from "../context/authenticated-actor-context";
 import { createLoginResult, type LoginResult } from "../dto/login-result.dto";
@@ -50,6 +55,7 @@ export interface LoginDependencies {
 }
 
 const INVALID_CREDENTIALS_MESSAGE = "Credenciales inválidas o acceso no disponible";
+const SECURITY_POLICY_UNAVAILABLE_MESSAGE = "No es posible verificar la política de seguridad vigente";
 
 function toAuditLockoutSnapshot(state: LockoutState): Readonly<Record<string, unknown>> {
   return Object.freeze({
@@ -103,7 +109,7 @@ export class Login {
     }
 
     const now = this.clock.now();
-    const policyConfig = createLockoutPolicyConfig(await this.securityPolicyReader.getLockoutPolicy());
+    const policyConfig = await this.readValidLockoutPolicy();
     const currentLockoutState = (await this.lockoutStateRepository.findByUserId(user.id)) ?? INITIAL_LOCKOUT_STATE;
     const preAuth = evaluatePreAuthentication(currentLockoutState, policyConfig, now);
 
@@ -154,6 +160,25 @@ export class Login {
       issuedAt: now,
       actor,
     });
+  }
+
+  private async readValidLockoutPolicy(): Promise<LockoutPolicyConfig> {
+    try {
+      return createLockoutPolicyConfig(await this.securityPolicyReader.getLockoutPolicy());
+    } catch (error) {
+      if (error instanceof IdentityApplicationError) {
+        throw error;
+      }
+      if (
+        error instanceof SecurityPolicyUnavailableError ||
+        error instanceof LockoutPolicyError ||
+        !(error instanceof Error) ||
+        error.constructor !== Error
+      ) {
+        throw new IdentityApplicationError("DEPENDENCY_FAILURE", SECURITY_POLICY_UNAVAILABLE_MESSAGE);
+      }
+      throw error;
+    }
   }
 
   private async recordFailedLogin(

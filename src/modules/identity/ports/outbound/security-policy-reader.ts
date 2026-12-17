@@ -10,6 +10,17 @@
  */
 import type { LockoutPolicyConfig } from "../../domain/lockout-policy";
 
+/**
+ * Error contractual emitido por el adaptador de `SecurityPolicyReader` cuando no es
+ * posible recuperar una política de seguridad íntegra y válida (DA-002, D6, C-06).
+ */
+export class SecurityPolicyUnavailableError extends Error {
+  constructor(message = "La política de seguridad vigente no está disponible") {
+    super(message);
+    this.name = "SecurityPolicyUnavailableError";
+  }
+}
+
 export interface SecurityPolicyReader {
   getLockoutPolicy(): Promise<LockoutPolicyConfig>;
 }

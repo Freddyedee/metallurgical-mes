@@ -19,7 +19,8 @@ export type IdentityApplicationErrorCode =
   | "USER_NOT_FOUND"
   | "LAST_ACTIVE_ADMIN"
   | "SELF_DEACTIVATION"
-  | "SELF_SESSION_REVOCATION";
+  | "SELF_SESSION_REVOCATION"
+  | "DEPENDENCY_FAILURE";
 
 export class IdentityApplicationError extends Error {
   readonly code: IdentityApplicationErrorCode;
