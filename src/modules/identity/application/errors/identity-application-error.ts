@@ -18,7 +18,8 @@ export type IdentityApplicationErrorCode =
   | "DUPLICATE_EMAIL"
   | "USER_NOT_FOUND"
   | "LAST_ACTIVE_ADMIN"
-  | "SELF_DEACTIVATION";
+  | "SELF_DEACTIVATION"
+  | "SELF_SESSION_REVOCATION";
 
 export class IdentityApplicationError extends Error {
   readonly code: IdentityApplicationErrorCode;

@@ -16,6 +16,7 @@ import {
 } from "../../domain/permissions";
 import { isRoleCode, type RoleCode } from "../../domain/role";
 import type { UserStatus } from "../../domain/user";
+import type { VerifiedActor } from "../../ports/inbound/authorization-service";
 import type { AuditWriter } from "../../ports/outbound/audit-writer";
 import type { Clock } from "../../ports/outbound/clock";
 import { IdentityApplicationError } from "../errors/identity-application-error";
@@ -26,10 +27,7 @@ export interface AuthenticatedActorContext {
   readonly actorStatus: UserStatus;
 }
 
-export interface VerifiedActor {
-  readonly actorId: string;
-  readonly actorRole: RoleCode;
-}
+export type { VerifiedActor };
 
 export interface AuthorizeActorParams {
   readonly actor: AuthenticatedActorContext;

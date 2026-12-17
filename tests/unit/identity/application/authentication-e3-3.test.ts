@@ -341,6 +341,8 @@ describe("E3.3 — Fallos de dependencias sin éxito falso (T-ID-39)", () => {
       createSession: async () => {
         throw sessionFailure;
       },
+      resolveSession: async () => null,
+      revokeSession: async () => {},
       revokeAllForUser: async () => {},
     };
     const loginWithFailingSession = new Login({

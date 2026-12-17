@@ -18,15 +18,16 @@
   - **E3.1 — Aplicación con dobles en memoria (completada y aprobada):** casos de uso `CreateUser`, `GetUser`, `ListUsers`, contexto `AuthenticatedActorContext`, DTO administrativo `AdminUserDto`, errores tipados `IdentityApplicationError` y puertos mínimos de salida `UserRepository`, `AuditWriter` y `Clock` (`RF-001 / CU-001`, autorización servidor `RF-002`, corte mínimo `RF-007` para `USER_CREATED` y `ACCESS_DENIED`).
   - **E3.2 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** casos de uso `UpdateUser`, `ChangeUserRole` y `DeactivateUser`, puerto `SessionService` (`revokeAllForUser`), conteo `countActiveByRole` y acciones de auditoría `USER_UPDATED`, `USER_ROLE_CHANGED` y `USER_DEACTIVATED` conforme a P-04 A/B/C (`RF-001 / CU-001`, `I-01`..`I-08`, `I-12`, `I-16`).
   - **E3.3 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** caso de uso `Login`, DTO `LoginResult`, puerto `CredentialService`, `SessionService.createSession()`, código `INVALID_CREDENTIALS` y auditoría `LOGIN_FAILED` sin `LOGIN_SUCCEEDED` (`RF-002 / CU-002`, `I-09`, `I-11`, `I-16`).
-  - **E3.4 — Aplicación con dobles en memoria (verificada localmente; en revisión humana):** puertos `LockoutStateRepository` y `SecurityPolicyReader` (solo lectura), integración de `LockoutPolicy` en `Login`, caso de uso `UnlockUser` y auditoría `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` conforme a P-05 y P-06 (`RF-002 / CU-002`, corte mínimo `RF-006` y `RF-007`, `I-09`..`I-12`, `I-14`, `I-16`).
-- **Pendientes de etapas posteriores (`E3.5`–`E7`):**
-  - Casos de uso restantes de `E3` (`E3.5`–`E3.6`: cierre y revocación de sesiones, verificación/resolución de sesiones en `Authorize`, configuración editable de seguridad en `configuration`; reactivación `activate()` diferida según P-04 D y eventos adicionales/lecturas según P-10).
+  - **E3.4 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** puertos `LockoutStateRepository` y `SecurityPolicyReader` (solo lectura), integración de `LockoutPolicy` en `Login`, caso de uso `UnlockUser` y auditoría `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` conforme a P-05 y P-06 (`RF-002 / CU-002`, corte mínimo `RF-006` y `RF-007`, `I-09`..`I-12`, `I-14`, `I-16`).
+  - **E3.5 — Aplicación con dobles en memoria (verificada localmente; en revisión humana):** puerto público `AuthorizationService`, ampliación de `SessionService` (`resolveSession`, `revokeSession`), casos de uso `Authorize`, `Logout` y `RevokeUserSessions`, y error tipado `SELF_SESSION_REVOCATION` manteniendo P-10 diferido sin `LOGOUT_SUCCEEDED` ni `USER_SESSIONS_REVOKED` (`RF-001`, `RF-002 / CU-002`, `DA-002`, `I-08`, `I-12`, `I-13`, `I-16`).
+- **Pendientes de etapas posteriores (`E3.6`–`E7`):**
+  - Caso de uso restante de `E3` (`E3.6`: configuración mínima editable de seguridad en `configuration` consumiendo `AuthorizationService` de `identity`; reactivación `activate()` diferida según P-04 D y eventos adicionales/lecturas según P-10).
   - Proveedor real de autenticación y provisión de credenciales (`E4`), persistencia PostgreSQL y migraciones (`E5`), e integración Next.js / UI (`E6`).
-- **Nota de alcance:** ningún requisito (`RF-001`, `RF-002`, `RF-006`, `RF-007`) está completado a nivel de sistema; la persistencia real y la autenticación real **no** están implementadas. La evidencia de `E3.1`–`E3.4` se verificó exclusivamente con dobles en memoria.
+- **Nota de alcance:** ningún requisito (`RF-001`, `RF-002`, `RF-006`, `RF-007`) está completado a nivel de sistema; la persistencia real y la autenticación real **no** están implementadas. La evidencia de `E3.1`–`E3.5` se verificó exclusivamente con dobles en memoria.
 
 ## Etapa actual
 
-E3.4 — Integración de bloqueo temporal en `Login` y caso de uso `UnlockUser` implementados y verificados localmente; pendientes de revisión humana antes de avanzar a E3.5 (Gate G3 abierta).
+E3.5 — Casos de uso `Authorize`, `Logout` y `RevokeUserSessions` implementados y verificados localmente; pendientes de revisión humana antes de avanzar a E3.6 (Gate G3 abierta).
 
 - **E0 (Validación de la línea base técnica):** completada.
 - **Gate G0:** aprobada por el responsable humano.
@@ -38,8 +39,9 @@ E3.4 — Integración de bloqueo temporal en `Login` y caso de uso `UnlockUser` 
 - **E3.1 (Aplicación con dobles — `CreateUser`, `GetUser`, `ListUsers`):** completada y aprobada por el responsable humano.
 - **E3.2 (Aplicación con dobles — `UpdateUser`, `ChangeUserRole`, `DeactivateUser` y `P-04` A/B/C):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.2»).
 - **E3.3 (Aplicación con dobles — `Login` con adaptadores de prueba):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.3»).
-- **E3.4 (Aplicación con dobles — Bloqueo temporal en `Login` y `UnlockUser`):** implementada y verificada localmente con dobles en memoria (ver «Resultados reales de E3.4»; pendiente de revisión humana).
-- **E3.5–E3.6:** pendientes de ejecución progresiva.
+- **E3.4 (Aplicación con dobles — Bloqueo temporal en `Login` y `UnlockUser`):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.4»).
+- **E3.5 (Aplicación con dobles — `Authorize`, `Logout` y `RevokeUserSessions`):** implementada y verificada localmente con dobles en memoria (ver «Resultados reales de E3.5»; pendiente de revisión humana).
+- **E3.6:** pendiente de ejecución.
 - **Gate G3:** abierta y pendiente de cierre (requiere completar E3.1–E3.6 y aprobación humana).
 
 ## Estado de preparación
@@ -52,7 +54,25 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 - `src/modules/identity/domain/user.ts`: entidad `User` (`create`, `updateProfile`, `changeRole`, `deactivate`, `reconstitute`), catálogo `USER_STATUSES` congelado, tipo `UserStatus` y errores `UserDomainError`.
 - `tests/unit/identity/user.test.ts`: pruebas unitarias del contrato de dominio v1.1 e inmutabilidad de catálogos.
 
-### Entregables de E3.4 (pendientes de revisión humana)
+### Entregables de E3.5 (pendientes de revisión humana)
+
+- `src/modules/identity/ports/inbound/authorization-service.ts`: puerto público de autorización `AuthorizationService` (`authorize`), reutilizando `VerifiedActor` sin exponer `sessionId`.
+- `src/modules/identity/ports/outbound/session-service.ts`: ampliado con `resolveSession()` (`ActiveSession`) y `revokeSession()`.
+- `src/modules/identity/application/errors/identity-application-error.ts`: agregado código `SELF_SESSION_REVOCATION`.
+- `src/modules/identity/application/use-cases/authorize.ts`: caso de uso `Authorize` (resolución en vivo de sesión y cuenta en servidor, verificación RBAC y `status === "ACTIVE"` con denegación por defecto, `ACCESS_DENIED` con `targetId` contextual y retorno `VerifiedActor`).
+- `src/modules/identity/application/use-cases/logout.ts`: caso de uso `Logout` (`session.logout` para los ocho roles, invalidación exclusiva del `sessionId` propio sin afectar sesiones paralelas y sin evento `LOGOUT_SUCCEEDED` diferido por P-10).
+- `src/modules/identity/application/use-cases/revoke-user-sessions.ts`: caso de uso `RevokeUserSessions` (`identity.users.revokeSessions`, exclusivo de `SYSTEM_ADMIN` sobre otro usuario; rechaza auto-revocación con `SELF_SESSION_REVOCATION` sin `ACCESS_DENIED` ni modificación de sesiones, y sin `USER_SESSIONS_REVOKED` diferido por P-10).
+- `tests/unit/identity/fakes/in-memory-session-service.ts` actualizado, ajuste de stubs en `user-management-e3-2.test.ts` y `authentication-e3-3.test.ts`, y nueva suite `tests/unit/identity/application/session-authorization-e3-5.test.ts` (13 pruebas de aplicación con dobles en memoria).
+
+### Resultados reales de E3.5 (2026-12-16)
+
+- Test (`npm test`): 209 pruebas aprobadas en 8 archivos (42 de E1 + 29 RBAC + 50 bloqueo + 26 E3.1 + 28 E3.2 + 7 E3.3 + 14 E3.4 + 13 E3.5).
+- Typecheck (`npm run typecheck`): aprobado (código de salida 0).
+- Lint (`npm run lint`): aprobado (código de salida 0).
+- Build (`npm run build`): aprobado (compilación exitosa).
+- `git diff --check`: sin problemas.
+
+### Entregables de E3.4 (aprobados)
 
 - `src/modules/identity/ports/outbound/repositories/lockout-state-repository.ts`: puerto `LockoutStateRepository` (`findByUserId`, `save`), independiente de `UserRepository` y sin borrado físico.
 - `src/modules/identity/ports/outbound/security-policy-reader.ts`: puerto de salida `SecurityPolicyReader` (`getLockoutPolicy`), exclusivamente de lectura en `identity`.
@@ -159,9 +179,9 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 ## Siguiente tarea autorizada
 
-Revisión humana de la evidencia de E3.4 antes de autorizar **E3.5** (autorización de operaciones con sesión vigente, `Logout` y revocación administrativa de sesiones).
+Revisión humana de la evidencia de E3.5 antes de autorizar **E3.6** (corte mínimo de configuración de seguridad `RF-006` en el módulo `configuration` y cierre de candidata a Gate G3).
 
-No modificar `User` v1.1 (`activate()` diferido según P-04 D), no avanzar a E3.5 ni implementar proveedor real de autenticación, PostgreSQL o UI sin aprobación humana.
+No modificar `User` v1.1 (`activate()` diferido según P-04 D), no avanzar a E3.6 ni implementar proveedor real de autenticación, PostgreSQL o UI sin aprobación humana.
 
 ## Restricciones temporales
 
@@ -175,7 +195,7 @@ Durante la etapa E3 se mantienen prohibidos:
 
 ## Siguiente objetivo
 
-Obtener revisión y aprobación humana de E3.4 antes de continuar con E3.5, manteniendo Gate G3 abierta.
+Obtener revisión y aprobación humana de E3.5 antes de continuar con E3.6, manteniendo Gate G3 abierta.
 
 ## Historial de avances
 
@@ -186,4 +206,5 @@ Obtener revisión y aprobación humana de E3.4 antes de continuar con E3.5, mant
 - **2026-12-16 — E3.1 implementada (en revisión humana):** implementados puertos mínimos (`Clock`, `UserRepository`, `AuditWriter`) y casos de uso `CreateUser`, `GetUser` y `ListUsers` con 26 pruebas de aplicación sobre dobles en memoria; 147 pruebas en 4 archivos, `typecheck`, `lint`, `build` y `git diff --check` aprobados localmente.
 - **2026-12-16 — E3.2 completada y aprobada; inicio de E3.3 autorizado:** el responsable humano aprobó formalmente `E3.2` (`SessionService`, `UpdateUser`, `ChangeUserRole`, `DeactivateUser`, P-04 A/B/C y 28 pruebas nuevas; 175 pruebas totales aprobadas en la verificación previa) y autorizó iniciar la preparación técnica READ-ONLY de `E3.3` manteniendo abierta Gate G3.
 - **2026-12-16 — E3.3 completada y aprobada:** implementados `CredentialService`, `SessionService.createSession()`, `LoginResult`, `Login` y `LOGIN_FAILED` con 7 pruebas nuevas sobre dobles en memoria; 182 pruebas en 6 archivos aprobadas y registradas en el commit `fe6e266`.
-- **2026-12-16 — E3.4 implementada (en revisión humana):** creados `LockoutStateRepository` y `SecurityPolicyReader`, integrada `LockoutPolicy` en `Login`, implementado `UnlockUser` (con semántica *no-op* cuando `failedAttempts === 0 && lockedUntil === null` y propagación de fallos de `AuditWriter` con estado parcial pendiente de atomicidad en E5) y añadidas acciones `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` con 14 pruebas nuevas sobre dobles en memoria; 196 pruebas en 7 archivos, `typecheck`, `lint`, `build` y `git diff --check` aprobados localmente. Gate G3 permanece abierta.
+- **2026-12-16 — E3.4 completada y aprobada:** creados `LockoutStateRepository` y `SecurityPolicyReader`, integrada `LockoutPolicy` en `Login`, implementado `UnlockUser` (con semántica *no-op* cuando `failedAttempts === 0 && lockedUntil === null` y propagación de fallos de `AuditWriter` con estado parcial pendiente de atomicidad en E5) y añadidas acciones `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` con 14 pruebas nuevas sobre dobles en memoria; 196 pruebas en 7 archivos aprobadas y publicadas en el commit `3da1053`.
+- **2026-12-16 — E3.5 implementada (en revisión humana):** creado puerto público `AuthorizationService`, ampliado `SessionService` (`resolveSession`, `revokeSession`), implementados `Authorize`, `Logout` y `RevokeUserSessions` con `SELF_SESSION_REVOCATION` y P-10 mantenido diferido, más 13 pruebas nuevas sobre dobles en memoria; 209 pruebas en 8 archivos, `typecheck`, `lint`, `build` y `git diff --check` aprobados localmente. Gate G3 permanece abierta.

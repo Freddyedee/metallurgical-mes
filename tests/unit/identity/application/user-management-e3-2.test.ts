@@ -587,6 +587,12 @@ describe("E3.2 — Seguridad RBAC y fallos de dependencias (T-ID-11, T-ID-39)", 
       createSession: async () => {
         throw sessionFailure;
       },
+      resolveSession: async () => {
+        throw sessionFailure;
+      },
+      revokeSession: async () => {
+        throw sessionFailure;
+      },
       revokeAllForUser: async () => {
         throw sessionFailure;
       },
