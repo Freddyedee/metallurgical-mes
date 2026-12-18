@@ -4,8 +4,9 @@
 
 - Proyecto: MES para plantas concentradoras de minerales.
 - Módulo seleccionado: Identidad y Control de Acceso.
-- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.5).
+- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.6).
 - Diseño de acceso y seguridad E2: `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3, aprobado en E2-A).
+- Decisiones técnicas y transaccionales E4: `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` (v1.0, `D1`–`D4` y `C-E4-01`..`C-E4-05` aprobadas formalmente; `Gate G4` cerrada).
 - Registro de decisiones arquitectónicas: `docs/architecture/DECISIONS.md`.
 - Decisiones arquitectónicas aprobadas: DA-001 a DA-008 (incluye reconciliación de DA-006 como aprobada).
 - DA-009: pendiente de formalización.
@@ -14,16 +15,29 @@
 
 - **Implementados y verificados localmente:**
   - **E1 — Dominio puro (`G1 aprobada`):** `RF-001 / CU-001` *(parcial: entidad `User` v1.1 y catálogo `Role`).*
+
   - **E2 — Dominio puro (completada y aprobada; `Gate G2` cerrada formalmente):** política RBAC fija (`RF-001`, `RF-002`, corte mínimo `RF-006`), política de bloqueo temporal P-05 (`RF-002 / CU-002`) y contrato/validador `LockoutPolicyConfig` (corte mínimo `RF-006`).
+
   - **E3.1 — Aplicación con dobles en memoria (completada y aprobada):** casos de uso `CreateUser`, `GetUser`, `ListUsers`, contexto `AuthenticatedActorContext`, DTO administrativo `AdminUserDto`, errores tipados `IdentityApplicationError` y puertos mínimos de salida `UserRepository`, `AuditWriter` y `Clock` (`RF-001 / CU-001`, autorización servidor `RF-002`, corte mínimo `RF-007` para `USER_CREATED` y `ACCESS_DENIED`).
+
   - **E3.2 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** casos de uso `UpdateUser`, `ChangeUserRole` y `DeactivateUser`, puerto `SessionService` (`revokeAllForUser`), conteo `countActiveByRole` y acciones de auditoría `USER_UPDATED`, `USER_ROLE_CHANGED` y `USER_DEACTIVATED` conforme a P-04 A/B/C (`RF-001 / CU-001`, `I-01`..`I-08`, `I-12`, `I-16`).
+
   - **E3.3 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** caso de uso `Login`, DTO `LoginResult`, puerto `CredentialService`, `SessionService.createSession()`, código `INVALID_CREDENTIALS` y auditoría `LOGIN_FAILED` sin `LOGIN_SUCCEEDED` (`RF-002 / CU-002`, `I-09`, `I-11`, `I-16`).
+
   - **E3.4 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** puertos `LockoutStateRepository` y `SecurityPolicyReader` (solo lectura), integración de `LockoutPolicy` en `Login`, caso de uso `UnlockUser` y auditoría `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` conforme a P-05 y P-06 (`RF-002 / CU-002`, corte mínimo `RF-006` y `RF-007`, `I-09`..`I-12`, `I-14`, `I-16`).
+
   - **E3.5 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** puerto público `AuthorizationService`, ampliación de `SessionService` (`resolveSession`, `revokeSession`), casos de uso `Authorize`, `Logout` y `RevokeUserSessions`, y error tipado `SELF_SESSION_REVOCATION` manteniendo P-10 diferido sin `LOGOUT_SUCCEEDED` ni `USER_SESSIONS_REVOKED` (`RF-001`, `RF-002 / CU-002`, `DA-002`, `I-08`, `I-12`, `I-13`, `I-16`).
+
   - **E3.6 — Aplicación con dobles en memoria (completada, verificada y aprobada por el responsable humano):** corte mínimo del módulo `configuration` con casos de uso `GetSecurityPolicy` (`security.policy.read`) y `UpdateSecurityPolicy` (`security.policy.update`), contratos `ConfigurationSecurityPolicyReader` (`SecurityPolicySnapshot` con revisión opaca) y `SecurityPolicyWriter` (`commitChange` atómico con evento `SECURITY_POLICY_CHANGED` bajo categoría `TECHNICAL_GOVERNANCE_AND_MASTER_DATA` y sin duplicación en comando), adaptador `ConfigurationSecurityPolicyReaderAdapter` hacia `SecurityPolicyReader` de `identity`, aislamiento de errores `SecurityPolicyUnavailableError` / `DEPENDENCY_FAILURE` en `Login`, doble en memoria de estado lógico único (`C-01`–`C-08`), suite contractual reutilizable (9 pruebas) y pruebas de aplicación y colaboración intermodular (20 pruebas) (`RF-006 / CU-006` parcial, `RF-002 / CU-002`, `RF-007` parcial, `DA-002`..`DA-008`, `I-10`, `I-12`, `I-15`, `I-16`).
-- **Pendientes de etapas posteriores (`E4`–`E7`, plan simplificado v0.5):**
-  - **E4 — Decisiones técnicas (Issue #15, objetivo orientativo: 1 día):** selección del proveedor de autenticación y provisión de credenciales (`P-07`), estrategia de sesiones/expiración/revocación (`P-08`), consistencia transaccional y tratamiento de fallos, y resolución de `P-10` (conservando `E3.6`, condición obligatoria para `Gate G4`).
-  - **E5 — Persistencia real (Issue #16, objetivo orientativo: 1–2 días):** formalización de `DA-009` antes de autorizar migraciones, resolución de `P-09`, persistencia PostgreSQL derivada de los contratos existentes, adaptadores reales, verificación de unicidad/protección del último administrador/concurrencia/atomicidad/revocación/auditoría y reutilización de pruebas contractuales.
+
+
+- **Decisiones técnicas aprobadas y cerradas documentalmente:**
+
+  - **E4 — Decisiones técnicas (Issue #15, completada y aprobada; `Gate G4` cerrada formalmente):** decisiones `D1`–`D4` y correcciones `C-E4-01`..`C-E4-05` aprobadas por el responsable humano: autenticación propia sobre PostgreSQL único (`DA-003`) con `node:crypto` `scrypt` (`N=2^16, r=8, p=2` y `maxmem` adecuado conforme a OWASP), política de contraseñas NIST (`>= 15` y al menos `64` caracteres, rechazo de contraseñas comunes/comprometidas), mitigación temporal y provisión inicial (`CreateUser` + bootstrap CLI de ejecución única) (`P-07`); sesiones persistentes de 8 h almacenando `SHA-256(sessionId)` con revocación inmediata en servidor (`P-08`); `TransactionRunner` obligatorio en producción (*pass-through* exclusivo para dobles explícitos de prueba), confirmación de intentos fallidos antes de devolver `INVALID_CREDENTIALS` y bloqueos `SELECT ... FOR UPDATE` simples para concurrencia `Login`/revocación, protección del último administrador y bootstrap (`D3`); y resolución integral de `P-10` (`USER_SESSIONS_REVOKED` incluido, `LOGIN_SUCCEEDED`/`LOGOUT_SUCCEEDED`/lecturas exitosas excluidos, `USER_ACTIVATED` diferido con `P-04 D`, *fail-closed* estricto sin afirmar persistencia cuando PostgreSQL está indisponible y preservación íntegra de `E3.6`). Limitación registrada previa a uso productivo: ausencia de rotación y recuperación de contraseñas en `M0.1`.
+
+- **Pendientes de etapas posteriores (`E5`–`E7`, plan simplificado v0.6):**
+
+  - **E5 — Persistencia real (Issue #16, objetivo orientativo: 1–2 días):** formalización de `DA-009` antes de autorizar migraciones, resolución de `P-09`, persistencia PostgreSQL derivada de los contratos existentes y de `D1`–`D4`, adaptadores reales, verificación del costo de hashing `scrypt` en el entorno objetivo, verificación de unicidad/protección del último administrador/concurrencia/atomicidad/revocación/auditoría y reutilización de pruebas contractuales.
   - **E6 — Integración e interfaz funcional (Issue #17, objetivo orientativo: 1–2 días):** resolución de `P-11`, integración con Next.js, inicio y cierre de sesión, administración de usuarios, configuración básica de seguridad y autorización efectiva en servidor (sin dashboards industriales ni funcionalidades ajenas a `M0.1`).
   - **E7 — Verificación y cierre (Issue #18, objetivo orientativo: medio día):** demostración funcional de principio a fin, ejecución de pruebas y comprobaciones técnicas pertinentes, reevaluación de `P-04 D`, reconciliación de `P-12` y alcance real de requisitos, registro de limitaciones, integración y aprobación humana de `G7`.
   - *Nota:* los tiempos objetivo son estimaciones orientativas, no criterios que permitan omitir requisitos críticos.
@@ -31,7 +45,7 @@
 
 ## Etapa actual
 
-**E3 (E3.1–E3.6) completada y Gate G3 cerrada formalmente por el responsable humano** (117 pruebas incorporadas durante E3; **238 pruebas aprobadas en 10 archivos** en `12f8d0a`). **E4** permanece pendiente de autorización para su refinamiento.
+**E4 (`Issue #15`) completada y `Gate G4` cerrada formalmente por el responsable humano** (`D1`–`D4` y `C-E4-01`..`C-E4-05` aprobadas; línea base de código verificada con **238 pruebas aprobadas en 10 archivos**). **E5 (`Issue #16`)** pasa a refinamiento de propuesta técnica previa a implementación.
 
 - **E0 (Validación de la línea base técnica):** completada.
 - **Gate G0:** aprobada por el responsable humano.
@@ -47,7 +61,9 @@
 - **E3.5 (Aplicación con dobles — `Authorize`, `Logout` y `RevokeUserSessions`):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.5»).
 - **E3.6 (Aplicación con dobles — Configuración mínima de seguridad en `configuration`):** completada, verificada y aprobada por el responsable humano (ver «Resultados reales de E3.6»).
 - **Gate G3:** cerrada formalmente por el responsable humano (2026-12-17), ratificando el diferimiento de `P-04 D` (reevaluar antes de cerrar `M0.1`), el traslado de `P-10` como condición obligatoria para `G4` y la permanencia de `DA-009` pendiente (`P-12`) hasta `E4`/`E5`.
-- **E4 (Decisiones técnicas — Issue #15):** siguiente etapa pendiente de refinamiento técnico y autorización humana (`Backlog`).
+- **E4 (Decisiones técnicas — Issue #15):** completada y aprobada por el responsable humano (`D1`–`D4` y `C-E4-01`..`C-E4-05` registradas en `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` v0.6).
+- **Gate G4:** cerrada formalmente por el responsable humano (2026-12-18), cerrando `P-07`, `P-08` y `P-10` y dejando `DA-009` (`P-12`) y `P-09` para aprobación previa a las migraciones de `E5`.
+- **E5 (Persistencia real — Issue #16):** siguiente etapa en preparación de propuesta técnica (`DA-009`, `P-09`, entorno PostgreSQL, esquema mínimo, migraciones, adaptadores y pruebas críticas), sin migraciones ni cambios productivos autorizados todavía.
 
 ## Estado de preparación
 
@@ -203,23 +219,23 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 ## Siguiente tarea autorizada
 
-Refinamiento y autorización humana de **E4** (selección técnica de autenticación, estrategia transaccional, `P-07`, `P-08`, resolución integral de `P-10` y evaluación de `DA-009`).
+Preparación y revisión humana de la propuesta técnica consolidada de **E5** (`Issue #16`: formalización de `DA-009`, resolución de `P-09`, entorno PostgreSQL de desarrollo, esquema mínimo de persistencia, migraciones, adaptadores y pruebas críticas).
 
-No modificar `User` v1.1 (`activate()` diferido según P-04 D), no formalizar `DA-009` sin aprobación explícita, no iniciar `E4` ni implementar proveedor real de autenticación, PostgreSQL o UI sin autorización humana.
+No modificar `User` v1.1 (`activate()` diferido según P-04 D), no formalizar `DA-009` en `DECISIONS.md` sin aprobación explícita de la propuesta de `E5`, ni ejecutar migraciones o modificar código productivo antes de dicha aprobación.
 
 ## Restricciones temporales
 
-Durante la etapa E3 se mantienen prohibidos:
+Hasta la aprobación humana de la propuesta técnica de `E5` (incluyendo `DA-009` y `P-09`) se mantienen prohibidos:
 
 - Migraciones y DDL.
 - Tablas de PostgreSQL y adaptadores reales de persistencia.
-- Proveedor real de autenticación y manejo de contraseñas reales (E4).
+- Modificación de código productivo de aplicación, puertos o adaptadores.
 - Interfaces gráficas y endpoints (E6).
-- Funcionalidades ajenas al alcance autorizado (`RF-003`–`RF-005`, `RF-006` completo, `RF-007` global, P-04 y P-10).
+- Funcionalidades ajenas al alcance autorizado (`RF-003`–`RF-005`, `RF-006` completo, `RF-007` global, rotación/recuperación de contraseñas y `P-04 D`).
 
 ## Siguiente objetivo
 
-Iniciar **E4** previa autorización humana, resolviendo `P-07`, `P-08`, `P-10` (obligatorio para `G4`) y evaluando `DA-009` antes de autorizar migraciones en `E5`.
+Obtener aprobación humana sobre la propuesta técnica integral de **E5** (`DA-009`, `P-09`, esquema, migraciones y adaptadores PostgreSQL) para iniciar su construcción controlada.
 
 ## Historial de avances
 
@@ -233,3 +249,4 @@ Iniciar **E4** previa autorización humana, resolviendo `P-07`, `P-08`, `P-10` (
 - **2026-12-16 — E3.4 completada y aprobada:** creados `LockoutStateRepository` y `SecurityPolicyReader`, integrada `LockoutPolicy` en `Login`, implementado `UnlockUser` (con semántica *no-op* cuando `failedAttempts === 0 && lockedUntil === null` y propagación de fallos de `AuditWriter` con estado parcial pendiente de atomicidad en E5) y añadidas acciones `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` con 14 pruebas nuevas sobre dobles en memoria; 196 pruebas en 7 archivos aprobadas y publicadas en el commit `3da1053`.
 - **2026-12-16 — E3.5 completada y aprobada; cierre formal de Gate G2:** el responsable humano aprobó formalmente el cierre de **Gate G2** (`E2`), confirmó la aprobación de **E3.4** (`3da1053`, 14 pruebas propias / 196 acumuladas) y aprobó **E3.5** (`499f039`, puerto público `AuthorizationService`, `SessionService` ampliado con `resolveSession`/`revokeSession`, `Authorize`, `Logout`, `RevokeUserSessions`, `SELF_SESSION_REVOCATION` y 13 pruebas nuevas; **209 pruebas aprobadas en 8 archivos**, `typecheck`, `lint`, `build` y `git diff --check` satisfactorios). **E3.6** queda como siguiente incremento pendiente y **Gate G3** permanece abierta.
 - **2026-12-17 — Cierre formal de Gate G3 y ratificación de decisiones (`P-04 D`, `P-10`, `P-12`):** el responsable humano aprobó formalmente el cierre de **E3** y **Gate G3** sobre la línea base `12f8d0a` (**117 pruebas de E3**, **238 pruebas acumuladas en 10 archivos**), ratificando: (a) `P-04 D` mantenida diferida (`User` v1.1 sin `activate()`, reevaluar antes del cierre de `M0.1`); (b) `P-10` trasladada formalmente a `E4` como condición obligatoria para cerrar `G4` (conservando `D4`/`D5` de `E3.6`); y (c) `P-12` con `DA-009` pendiente de formalización hasta `E4`/`E5`, manteniendo el alcance parcial de `RF-001`, `RF-002`, `RF-006` y `RF-007`. **E4** permanece en `Backlog` sin iniciar.
+- **2026-12-18 — Cierre formal de E4 y aprobación humana de Gate G4 (`D1`–`D4`, `C-E4-01`..`C-E4-05`, Issue #15):** verificada la línea base (`238` pruebas en 10 archivos, `typecheck`, `lint` y `build` aprobados), el responsable humano aprobó formalmente las decisiones `D1` (`P-07`), `D2` (`P-08`), `D3` (estrategia transaccional) y `D4` (`P-10`), junto con las correcciones `C-E4-01` a `C-E4-05` (`scrypt` `N=2^16, r=8, p=2` con `maxmem` adecuado; política NIST `>= 15` y al menos `64` caracteres + rechazo de contraseñas comunes/comprometidas y mitigación temporal; `TransactionRunner` obligatorio en producción y *pass-through* solo como doble explícito de prueba; confirmación de intentos fallidos antes de devolver `INVALID_CREDENTIALS` y bloqueos `FOR UPDATE` simples para login/revocación, último administrador y bootstrap único; *fail-closed* estricto conservando `E3.6` sin afirmar persistencia con BD indisponible), cerrando formalmente **Gate G4**. Consolidado en `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` (v1.0) y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.6), registrando la ausencia de rotación/recuperación de contraseñas como limitación previa a uso productivo y programando para `E5` la verificación del costo de `scrypt` en el entorno objetivo.

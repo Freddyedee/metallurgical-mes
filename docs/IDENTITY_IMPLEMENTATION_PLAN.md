@@ -4,12 +4,12 @@
 | Control documental | Valor |
 |---|---|
 | Identificador | MES-IDENTITY-PLAN-001 |
-| Versión | 0.5 — simplificación de E4–E7 y metodología proporcional (plan de continuidad M0.1) |
-| Fecha | 2026-12-17 |
+| Versión | 0.6 — cierre formal de Gate G4 y reconciliación de decisiones aprobadas de E4 (`D1`–`D4`, `C-E4-01`..`C-E4-05`: `P-07`, `P-08`, estrategia transaccional y `P-10`) |
+| Fecha | 2026-12-18 |
 | Ubicación recomendada | `docs/IDENTITY_IMPLEMENTATION_PLAN.md` |
 | Alcance | Módulo 0, sub-bloque 0.1 (RF-001, RF-002, CU-001, CU-002) y dependencias mínimas de RF-006 y RF-007 |
 | Método | Proceso Unificado Ágil, prácticas Scrum, desarrollo incremental desde el núcleo hacia los adaptadores |
-| Estado del repositorio | Dominio E1/E2 (`G2` cerrada) y aplicación con dobles E3.1–E3.6 (`Gate G3` cerrada formalmente; 238 pruebas en 10 archivos); E4–E7 pendientes de autorización y ejecución |
+| Estado del repositorio | Dominio E1/E2 (`G2` cerrada), aplicación con dobles E3.1–E3.6 (`Gate G3` cerrada formalmente; 238 pruebas en 10 archivos) y decisiones técnicas E4 (`D1`–`D4`, `C-E4-01`..`C-E4-05`) aprobadas con `Gate G4` cerrada formalmente; E5–E7 pendientes de autorización y ejecución |
 | Autoridad de aprobación | Responsable humano del proyecto; ningún agente puede ampliar el alcance por iniciativa propia |
 
 > **Propósito:** este documento es una guía de ejecución, revisión y control para el equipo humano y los agentes de IA. No es un informe de implementación realizada, ni reemplaza la especificación original de requisitos. No autoriza automáticamente todas las propuestas técnicas que contiene. Antes de iniciar cada etapa deben resolverse sus decisiones pendientes y aprobarse su diseño.
@@ -48,12 +48,12 @@ El módulo `identity` debe gestionar quién puede acceder al MES, con qué autor
 | Cierre de sesión y revocación por cambio de rol, desactivación o revocación total administrativa | CU-001 [Agregado], CU-002 | Aprobado en E2-A (P-06: `session.logout` propio y `identity.users.revokeSessions` sobre otro usuario; revocación individual diferida) |
 | Protección administrativa contra bloqueo total | CU-001 [Agregado] | Aprobada en P-04 (E3.2) para desactivación y cambio de rol del último `SYSTEM_ADMIN` activo; auto-cambio permitido si permanece otro administrador activo |
 | Configuración de máximo de intentos y duración | RF-006 / CU-006 | Corte mínimo de seguridad aprobado en diseño E2-A (P-05, propiedad de `configuration`); no RF-006 completo |
-| Registro automático inmutable de eventos de identidad | RF-007 / CU-001 / CU-002 | Corte mínimo de escritura hacia `audit` (`AuditWriter`); `ACCOUNT_UNLOCKED` aprobado; eventos adicionales y lecturas pendientes en P-10 (G3/G4) |
+| Registro automático inmutable de eventos de identidad | RF-007 / CU-001 / CU-002 | Corte mínimo de escritura hacia `audit` (`AuditWriter`); catálogo `M0.1` cerrado en E4 (`P-10`: incorpora `USER_SESSIONS_REVOKED`, excluye `LOGIN_SUCCEEDED`/`LOGOUT_SUCCEEDED` y lecturas exitosas, mantiene `USER_ACTIVATED` diferido con `P-04 D` y preserva `E3.6`) |
 | Consulta y exportación global de auditoría | RF-007 / CU-007 | Diferida al bloque de auditoría, salvo evidencia técnica de lectura autorizada para pruebas |
 
 ### 2.2 Exclusiones explícitas
 
-No construir ahora: recepción, pesaje, laboratorio, inventarios, operación, balance metalúrgico ni despacho; catálogos RF-003 a RF-005; parámetros metalúrgicos y banderas industriales de RF-006; consulta/exportación global de RF-007; integraciones n8n, IA, hardware o ERP; gestión dinámica de roles o permisos; multirol; jerarquía automática de roles; autoservicio de registro; recuperación de contraseña, MFA, SSO o administración multiempresa como funcionalidades nuevas no especificadas. La provisión inicial segura de credenciales sí deberá resolverse para cumplir RF-001/RF-002. Si una exigencia de seguridad requiere un mecanismo adicional, documentarlo y obtener aprobación en vez de extender silenciosamente el producto.
+No construir ahora: recepción, pesaje, laboratorio, inventarios, operación, balance metalúrgico ni despacho; catálogos RF-003 a RF-005; parámetros metalúrgicos y banderas industriales de RF-006; consulta/exportación global de RF-007; integraciones n8n, IA, hardware o ERP; gestión dinámica de roles o permisos; multirol; jerarquía automática de roles; autoservicio de registro; rotación/cambio o recuperación de contraseña, MFA, SSO o administración multiempresa como funcionalidades nuevas no especificadas. La provisión inicial segura de credenciales en alta administrativa (`CreateUser`) y el bootstrap CLI del primer `SYSTEM_ADMIN` quedaron definidos en E4 (`P-07`); la ausencia de rotación y recuperación de contraseñas se registra expresamente como limitación previa a uso productivo real. Si una exigencia de seguridad requiere un mecanismo adicional, documentarlo y obtener aprobación en vez de extender silenciosamente el producto.
 
 No afirmar que el MES completo, la matriz de permisos de operaciones futuras o el RF-007 completo están implementados por terminar este incremento.
 
@@ -283,12 +283,12 @@ En cada caso de uso: validar contexto confiable; validar datos; cargar entidades
 
 ### E4. Decisiones técnicas (Issue #15)
 
-- Selección del proveedor de autenticación y provisión de credenciales (`P-07`).
-- Estrategia de sesiones, expiración y revocación (`P-08`).
-- Consistencia transaccional y tratamiento de fallos.
-- Resolución de `P-10`, conservando las decisiones aprobadas en `E3.6`.
+- Selección del proveedor de autenticación y provisión de credenciales (`P-07` / `D1`): autenticación propia sobre PostgreSQL único (`DA-003`) con `node:crypto` `scrypt` (`N=2^16, r=8, p=2` y `maxmem` adecuado conforme a OWASP), `timingSafeEqual` y mitigación de diferencias temporales evidentes; política de contraseñas conforme a NIST (mínimo 15 caracteres, admisión de al menos 64 caracteres sin truncamiento, rechazo de contraseñas comunes o comprometidas); provisión administrativa de `initialPassword` en `CreateUser` y bootstrap CLI server-only de ejecución única para el primer `SYSTEM_ADMIN`; registro de la ausencia de rotación y recuperación de contraseñas como limitación previa a uso productivo.
+- Estrategia de sesiones, expiración y revocación (`P-08` / `D2`): sesiones persistentes en PostgreSQL con vigencia fija de 8 horas, almacenamiento exclusivo de `SHA-256(sessionId)` (token opaco de 32 bytes), revocación inmediata en servidor y transporte en `E6` mediante cookie `HttpOnly`.
+- Consistencia transaccional y tratamiento de fallos (`D3`): puerto `TransactionRunner` exigido obligatoriamente en la composición productiva (permitiendo implementaciones *pass-through* únicamente como dobles de prueba explícitos en `tests/`), confirmación (`COMMIT`) de intentos fallidos y su auditoría antes de devolver `INVALID_CREDENTIALS`, y bloqueos transaccionales simples en PostgreSQL (`SELECT ... FOR UPDATE` en `users` para coordinar `Login`, conteo de fallos y revocación; bloqueo ordenado `FOR UPDATE` de `SYSTEM_ADMIN` activos para proteger el último administrador; bloqueo transaccional simple para ejecución única del bootstrap).
+- Resolución de `P-10` (`D4`), conservando las decisiones aprobadas en `E3.6`: incorporación de `USER_SESSIONS_REVOKED`, exclusión de `LOGIN_SUCCEEDED`, `LOGOUT_SUCCEEDED` y auditoría de lecturas exitosas, diferimiento de `USER_ACTIVATED` junto con `P-04 D`, omisión del `loginIdentifier` bruto en `USER_NOT_FOUND`, y semántica estricta *fail-closed* sin afirmar persistencia de eventos cuando PostgreSQL está indisponible.
 
-**Entregable:** registro breve de decisiones, documentación oficial consultada y prueba de concepto cuando resulte necesaria.
+**Entregable:** `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` (decisiones `D1`–`D4` reconciliadas y documentación oficial consultada; sin PoC por ausencia de incertidumbre de empaquetado/runtime).
 
 **Tiempo objetivo:** 1 día.
 
@@ -298,9 +298,10 @@ En cada caso de uso: validar contexto confiable; validar datos; cargar entidades
 
 - Formalización de `DA-009` antes de autorizar migraciones.
 - Resolución de `P-09`.
-- Persistencia PostgreSQL derivada de los contratos existentes.
-- Implementación de adaptadores reales.
-- Verificación de unicidad, protección del último administrador, concurrencia, atomicidad, revocación y auditoría.
+- Persistencia PostgreSQL derivada de los contratos existentes (incluyendo ajustes mínimos en `identity` derivados de `D1`–`D4`).
+- Implementación de adaptadores reales y bootstrap CLI de ejecución única.
+- Verificación de unicidad, protección del último administrador, concurrencia (`Login` vs revocación y conteo de fallos), atomicidad, revocación y auditoría *fail-closed*.
+- Verificación del costo real de hashing `scrypt` (`N=2^16, r=8, p=2`: latencia y memoria) en el entorno objetivo.
 - Reutilización de las pruebas contractuales existentes.
 
 **Tiempo objetivo:** 1–2 días.
@@ -343,14 +344,14 @@ Los nombres son propuestas, no firmas TypeScript aprobadas. Definir los campos, 
 | Puerto / capacidad | Módulo que declara | Consumidor / implementación | Garantía esperada |
 |---|---|---|---|
 | `UserRepository` | `identity` | Casos de uso de `identity` / adaptador de persistencia | Buscar por ID interno, identificador de login y correo; listar; guardar con integridad y unicidad en almacenamiento; sin método de borrado físico; conteo coordinado de administradores |
-| `CredentialService` | `identity` | Alta y autenticación / adaptador de proveedor (E4) | Proveer/verificar credenciales de forma segura, sin exponer contraseñas ni secretos al dominio |
-| `SessionService` | `identity` | Login, logout, cambio de rol, desactivación, revocación administrativa / adaptador de sesión | Emitir, comprobar, cerrar sesión propia y revocar todas las sesiones de un usuario (revocación individual diferida); revocación efectiva en servidor |
+| `CredentialService` | `identity` | Alta y autenticación / adaptador `node:crypto` `scrypt` (`N=2^16, r=8, p=2`, `maxmem` adecuado) sobre PostgreSQL (`D1`) | Proveer (`provisionPassword`) y verificar (`verifyPassword`) credenciales conforme a política NIST (`>= 15` y al menos `64` caracteres, rechazo de contraseñas comunes/comprometidas), mitigando diferencias temporales evidentes y sin exponer secretos al dominio |
+| `SessionService` | `identity` | Login, logout, cambio de rol, desactivación, revocación administrativa / adaptador PostgreSQL (`D2`) | Emitir token opaco de 32 bytes persistiendo solo `SHA-256(sessionId)` con vigencia fija de 8 h, resolver, cerrar sesión propia y revocar todas las sesiones de un usuario con efecto inmediato en servidor |
 | `SecurityPolicyReader` | `identity` (puerto de salida) | Autenticación / adaptador de `configuration` | Obtener parámetros vigentes (`LockoutPolicyConfig`); no leer variables de entorno ni infraestructura desde dominio |
-| `SecurityPolicyWriter` | `configuration` (propiedad de `configuration`) | Caso de uso y adaptador de `configuration` | Validar con `LockoutPolicyConfig`, autorizar vía contrato de `identity` y persistir parámetros RF-006; no pertenece a los puertos de `identity` |
+| `SecurityPolicyWriter` | `configuration` (propiedad de `configuration`) | Caso de uso y adaptador de `configuration` | Validar con `LockoutPolicyConfig`, autorizar vía contrato de `identity` y persistir atómicamente parámetros RF-006 + `SECURITY_POLICY_CHANGED` (`E3.6`); no pertenece a los puertos de `identity` |
 | Contrato público de autorización | `identity` | Consumido por `configuration` y futuros módulos | Evaluar contexto confiable, sesión, estado `ACTIVE`, rol y permiso en servidor; denegación por defecto |
-| `Clock` | `identity` | Bloqueo, auditoría / adaptador de tiempo del servidor | Proveer hora confiable del servidor; sustituible por hora fija en pruebas |
-| `AuditWriter` | `identity` (puerto de salida del consumidor) | Casos de uso y seguridad / adaptador de `audit` | Registrar evento estructurado e inmutable en `audit`; conservar actor y rol histórico; excluir secretos |
-| Coordinador transaccional (si se justifica) | `identity` | Mutaciones de cuentas y bloqueo | Preservar reglas entre varias cuentas/escrituras bajo concurrencia; evitar unidades parcialmente confirmadas |
+| `Clock` | `identity` | Bloqueo, sesiones, auditoría / adaptador de tiempo del servidor | Proveer hora confiable del servidor; sustituible por hora fija en pruebas |
+| `AuditWriter` | `identity` (puerto de salida del consumidor) | Casos de uso y seguridad / adaptador PostgreSQL de `audit` (`D4`) | Registrar evento estructurado e inmutable en `audit` bajo política *fail-closed*; conservar actor y rol histórico; excluir secretos e identificadores no verificados |
+| `TransactionRunner` | `identity` | Mutaciones de cuentas, credenciales, sesiones, bloqueo y auditoría / adaptador PostgreSQL (`D3`) | Exigido obligatoriamente en composición productiva (*pass-through* permitido solo como doble de prueba explícito); coordina transacciones ACID y bloqueos `FOR UPDATE` simples |
 
 Para el catálogo de roles se utilizan directamente `ROLE_CODES` e `isRoleCode()` (`src/modules/identity/domain/role.ts`); no se creará un puerto `RoleCatalog` sin una necesidad concreta y aprobada.
 
@@ -423,8 +424,10 @@ Campos BASE de RF-007: identificador del evento; marca temporal exacta; ID y rol
 | `ACCOUNT_LOCKED` | Bloqueo temporal | Destino, cambio de estado temporal |
 | `ACCOUNT_UNLOCKED` | Desbloqueo manual (confirmado P-05/P-06) | Actor, destino, cambio registrado |
 | `ACCESS_DENIED` | Operación protegida no autorizada | Acción intentada, contexto mínimo confiable |
-| `SECURITY_POLICY_CHANGED` | Parámetro actualizado | Antes/después y actor |
-| `USER_ACTIVATED` / `USER_SESSIONS_REVOKED` / auditoría de lecturas (`ListUsers`, `GetUser`, `security.policy.read`) / login y logout explícitos | Pendiente (P-10, G3/G4) | Sujeto a resolución de P-10 (y P-04 para `USER_ACTIVATED`); la revocación efectiva se verifica aunque el evento separado quede pendiente |
+| `SECURITY_POLICY_CHANGED` | Parámetro actualizado | Antes/después, motivo obligatorio y actor (`E3.6` preservado) |
+| `USER_SESSIONS_REVOKED` | Revocación administrativa (`RevokeUserSessions`) | Aprobado en E4 (`P-10` / `D4`): actor `SYSTEM_ADMIN`, usuario destino y marca de revocación |
+| `LOGIN_SUCCEEDED` / `LOGOUT_SUCCEEDED` / auditoría de lecturas (`ListUsers`, `GetUser`, `security.policy.read`) | Excluidos en `M0.1` (`P-10` / `D4`) | No exigidos por RF-007/CU-002; las lecturas u operaciones denegadas sí registran `ACCESS_DENIED` |
+| `USER_ACTIVATED` | Diferido (`P-04 D`, `P-10` / `D4`) | Condicionado a la reevaluación de `ActivateUser` antes del cierre de `M0.1` |
 
 No todos los errores de validación requieren un evento individual según S1. No inventar la política de auditoría para duplicados y acciones sin efecto. Los eventos de denegación RBAC y los fallos de autenticación sí están expresamente exigidos. Las categorías se corresponden con RF-007: seguridad y acceso; gobierno técnico y datos maestros; trazabilidad operativa y metalúrgica; comercial y excepciones estratégicas.
 
@@ -551,12 +554,12 @@ Resolver únicamente la que bloquea la etapa actual. No es una invitación a ana
 | P-04 | A/B/C: protección del último `SYSTEM_ADMIN` activo en desactivación y cambio de rol, auto-cambio de rol con otro administrador activo, y operaciones sin cambios como no-op. D: reactivación (`User.activate()` / `ActivateUser`) | Parcialmente resuelta (A/B/C aprobadas en E3.2; D mantenida diferida al cierre de G3, reevaluar antes de cerrar M0.1) | No modificar `User` v1.1 ni exponer reactivación hasta aprobación explícita |
 | P-05 | Semántica de umbral (`>=`), límites inclusivos (`3/5/10`, `5/15/60`), expiración (`now >= lockedUntil`), reinicio, reducción de umbral, desbloqueo manual y relación con sesiones abiertas | Aprobada en E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) | Implementación y verificación unitaria en E2 (G2); pruebas concurrentes en E5 |
 | P-06 | Confirmación de desbloqueo manual (`identity.users.unlock`), revocación total de sesiones de otro usuario (`identity.users.revokeSessions`), `session.logout` propio y anti-lockout base | Aprobada en E2-A (`IDENTITY_ACCESS_DESIGN.md` v0.3) | Verificación de orquestación en E3 y revocación real en E4/E5 |
-| P-07 | Proveedor de auth, alta/provisión inicial de credenciales y primer administrador | Pendiente (antes de G4) | Login por identificador; sin criptografía propia ni credenciales fijas |
-| P-08 | Sesión, expiración, alcance de revocación, manejo de solicitudes concurrentes | Pendiente (antes de G4) | Revocación efectiva en backend; no confiar en token obsoleto |
-| P-09 | Persistencia física, ORM/cliente si procede, aislamiento, migraciones | Pendiente (antes de G5) | PostgreSQL único; DA-003/008; transacciones y propiedad de datos |
-| P-10 | Auditoría de actor no identificado, política de datos sensibles, fallos, lecturas y eventos adicionales (`USER_ACTIVATED`, `USER_SESSIONS_REVOKED`, `LOGIN_SUCCEEDED`, `LOGOUT_SUCCEEDED`) | Trasladada formalmente a E4 al cierre de G3 (condición obligatoria para G4; `D4`/`D5` de E3.6 conservadas; `USER_ACTIVATED` sujeta a P-04 D) | RF-007, no registrar secretos; coordinar con P-07, P-08 y estrategia transaccional |
-| P-11 | Rutas Next.js, punto de composición, transporte, mensajes seguros | Pendiente (antes de G6) | No acoplar dominio; validar permisos en servidor |
-| P-12 | Formalización DA-009, alcance parcial RF-006/007 y reconciliación de prioridad global con ensayo | Ratificada en cierre de G3: `DA-009` pendiente hasta E4/E5; alcance parcial RF-001/002/006/007 vigente | No formalizar `DA-009` sin aprobación explícita antes de migraciones E5; conservar DA-001–008 |
+| P-07 | Proveedor de auth, alta/provisión inicial de credenciales y primer administrador | Resuelta (G4 cerrada formalmente: `D1`, `C-E4-01`, `C-E4-02`, `IDENTITY_TECHNICAL_DECISIONS_E4.md`) | PostgreSQL + `node:crypto` `scrypt` (`N=2^16, r=8, p=2`, `maxmem` adecuado); política NIST (`>= 15` y al menos `64` caracteres, rechazo de contraseñas comunes/comprometidas); `initialPassword` en `CreateUser`; bootstrap CLI transaccional único; ausencia de rotación/recuperación registrada como limitación previa a producción |
+| P-08 | Sesión, expiración, alcance de revocación, manejo de solicitudes concurrentes | Resuelta (G4 cerrada formalmente: `D2`/`D3`, `C-E4-04`, `IDENTITY_TECHNICAL_DECISIONS_E4.md`) | Sesiones persistentes de 8 h en PostgreSQL (`SHA-256(sessionId)`), revocación inmediata en servidor, bloqueo `SELECT ... FOR UPDATE` en `users` para coordinar `Login` y revocación, y cookie `HttpOnly` en `E6` |
+| P-09 | Persistencia física, ORM/cliente si procede, aislamiento, migraciones | Pendiente (antes de G5) | PostgreSQL único; DA-003/008; transacciones, bloqueos `FOR UPDATE` simples, propiedad de datos y verificación del costo de `scrypt` en entorno objetivo |
+| P-10 | Auditoría de actor no identificado, política de datos sensibles, fallos, lecturas y eventos adicionales (`USER_ACTIVATED`, `USER_SESSIONS_REVOKED`, `LOGIN_SUCCEEDED`, `LOGOUT_SUCCEEDED`) | Resuelta (G4 cerrada formalmente: `D4`, `C-E4-05`, `IDENTITY_TECHNICAL_DECISIONS_E4.md`) | Conserva `E3.6` (`D4`/`D5`); incluye `USER_SESSIONS_REVOKED`; excluye `LOGIN_SUCCEEDED`, `LOGOUT_SUCCEEDED` y lecturas exitosas; mantiene `USER_ACTIVATED` diferido (`P-04 D`); omite `loginIdentifier` bruto en `USER_NOT_FOUND`; aplica *fail-closed* sin afirmar persistencia cuando PostgreSQL está indisponible |
+| P-11 | Rutas Next.js, punto de composición, transporte, mensajes seguros | Pendiente (antes de G6) | No acoplar dominio; validar permisos en servidor; `TransactionRunner` obligatorio en composición productiva |
+| P-12 | Formalización DA-009, alcance parcial RF-006/007 y reconciliación de prioridad global con ensayo | Evaluada en E4: `DA-009` permanece pendiente de aprobación explícita al iniciar E5; alcance parcial RF-001/002/006/007 vigente | No formalizar `DA-009` ni crear migraciones antes de autorización humana expresa de E5; conservar DA-001–008 |
 
 | Riesgo | Mitigación | Evidencia |
 |---|---|---|
@@ -622,7 +625,7 @@ Copiar al agente junto con este documento y las fuentes disponibles:
 
 ## 15. Punto de continuidad y referencias de estudio
 
-**Acción inmediata:** con `E0`–`E3` completadas y `Gate G3` cerrada formalmente, `E4` permanece pendiente de autorización humana para su refinamiento técnico (`P-07`, `P-08`, estrategia transaccional y `P-10`). No iniciar `E4`, no seleccionar proveedor de autenticación ni modificar código productivo o pruebas hasta recibir aprobación humana.
+**Acción inmediata:** con `E4` completada y **Gate G4 cerrada formalmente** por el responsable humano (`D1`–`D4` y `C-E4-01`..`C-E4-05` aprobadas en `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md`), la siguiente etapa es **E5 (`Issue #16`)**: presentar propuesta técnica consolidada (formalización de `DA-009`, resolución de `P-09`, entorno PostgreSQL, esquema mínimo, migraciones, adaptadores y pruebas críticas) y esperar aprobación humana antes de ejecutar migraciones o modificar código productivo.
 
 Lectura de referencia según el ensayo (no se comprobó directamente el libro): Roger S. Pressman, *Ingeniería del software: un enfoque práctico*, 7.ª ed. (2010): capítulo 8, conceptos de diseño e independencia funcional (ensayo cita pp. 190–193); capítulos de diseño arquitectónico y de componentes (9 y 10, verificar índice del ejemplar); gestión de configuración (cap. 22, verificar índice); verificación y validación (ensayo cita p. 384). Cockburn, *Hexagonal Architecture* (2005), referencia incluida en S2. Consultar documentación oficial de Next.js, TypeScript, Vitest y del proveedor elegido al tomar decisiones dependientes de sus versiones. Este documento no pretende sustituir dichas referencias ni afirma conformidad normativa certificada.
 
@@ -635,5 +638,6 @@ Lectura de referencia según el ensayo (no se comprobó directamente el libro): 
 | 0.3 | 2026-12-16 | Cabecera, §2.1, §4.2, §4.3, §5.1, §11 (T-ID-16), §13 (P-04/P-06), §15 | Registro de decisiones aprobadas de P-04 en E3.2 (protección del último `SYSTEM_ADMIN` activo en desactivación y cambio de rol, auto-cambio de rol con otro administrador activo, no-op sin cambios efectivos; reactivación mantenida diferida) |
 | 0.4 | 2026-12-17 | Cabecera, §13 (`P-04`, `P-10`, `P-12`) | Reconciliación tras cierre formal de Gate G3 (E3.1–E3.6 completadas con 238 pruebas; `P-04 D` diferida hasta antes de cerrar M0.1; `P-10` trasladada a E4 como condición de G4; `DA-009` pendiente hasta E4/E5) |
 | 0.5 | 2026-12-17 | Cabecera, §7 (`E4`–`E7`), §15 | Simplificación de la planificación `E4`–`E7` y adopción de metodología proporcional a la madurez del producto (plan de continuidad `M0.1`) |
+| 0.6 | 2026-12-18 | Cabecera, §2.1, §2.2, §7 (`E4`, `E5`), §8, §10.1, §13 (`P-07`..`P-12`), §15 | Cierre formal de Gate G4 y reconciliación de decisiones aprobadas de E4 (`D1`–`D4` y `C-E4-01`..`C-E4-05`) en coherencia con `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md`; registro de limitación previa a producción (ausencia de rotación/recuperación de contraseñas) y verificación de costo `scrypt` en `E5` |
 
 Para futuras actualizaciones del plan, registrar versión, fecha, sección afectada, motivo, RF/CU/DA afectados, aprobación humana y evidencia. Mantener un solo documento vigente y evitar duplicar decisiones entre agentes. Toda modificación debe conservar la trazabilidad con las fuentes.
