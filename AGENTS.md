@@ -10,12 +10,17 @@ El proyecto se desarrolla en el contexto académico de Ingeniería de Software. 
 
 ## 2. Metodología de desarrollo
 
-- Proceso Unificado Ágil complementado con prácticas de Scrum.
-- Desarrollo iterativo e incremental.
-- Priorización según riesgos, necesidades y dependencias.
-- Documentación proporcional a la complejidad.
+- Proceso Unificado Ágil complementado con prácticas de Scrum, proporcional a la madurez del producto.
+- Desarrollo iterativo e incremental, priorizando incrementos funcionales y verificables.
+- Priorización según riesgos, necesidades y requisitos actuales.
+- Evitar abstracciones, validaciones y funcionalidades especulativas.
+- Conservar la arquitectura hexagonal proporcional y el monolito modular.
 - Desarrollo desde el dominio hacia los adaptadores externos.
-- Revisión y aprobación humana de decisiones significativas.
+- Aplicar pruebas proporcionales a la criticidad.
+- Mantener documentación concisa y suficiente.
+- Agrupar las aprobaciones de decisiones significativas, evitando ciclos innecesarios de revisión en tareas rutinarias autorizadas.
+- No sacrificar seguridad, integridad de datos ni reglas de negocio para reducir tiempos.
+- Diferir funcionalidades no esenciales, registrando cuándo deben reconsiderarse.
 
 No implementar módulos completos anticipadamente ni ampliar el alcance de una tarea sin autorización.
 

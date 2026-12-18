@@ -4,7 +4,7 @@
 | Control documental | Valor |
 |---|---|
 | Identificador | MES-IDENTITY-PLAN-001 |
-| Versión | 0.4 — reconciliada tras cierre formal de Gate G3 |
+| Versión | 0.5 — simplificación de E4–E7 y metodología proporcional (plan de continuidad M0.1) |
 | Fecha | 2026-12-17 |
 | Ubicación recomendada | `docs/IDENTITY_IMPLEMENTATION_PLAN.md` |
 | Alcance | Módulo 0, sub-bloque 0.1 (RF-001, RF-002, CU-001, CU-002) y dependencias mínimas de RF-006 y RF-007 |
@@ -281,27 +281,60 @@ En cada caso de uso: validar contexto confiable; validar datos; cargar entidades
 
 **Gate G3:** todos los escenarios de núcleo cubiertos por pruebas, contratos versionados, alcance de errores y efectos revisado. No marcar RF-001/RF-002 terminados con dobles.
 
-### E4. Selección técnica de autenticación y estrategia transaccional
+### E4. Decisiones técnicas (Issue #15)
 
-Decidir antes de escribir adaptadores reales. La documentación del proyecto permite Supabase o Node.js con PostgreSQL; no se ha elegido aquí el proveedor de identidad. Comparar mecanismos mantenidos (por ejemplo, servicio de autenticación de Supabase u otra solución compatible con servidor Next.js y PostgreSQL) contra RF-001/RF-002: login mediante identificador, credenciales seguras, estado activo/inactivo, revocación efectiva inmediata, límite configurable de fallos, desbloqueo manual, auditoría, creación inicial segura, compatibilidad de despliegue y experiencia del equipo. No seleccionar basándose solo en popularidad.
+- Selección del proveedor de autenticación y provisión de credenciales (`P-07`).
+- Estrategia de sesiones, expiración y revocación (`P-08`).
+- Consistencia transaccional y tratamiento de fallos.
+- Resolución de `P-10`, conservando las decisiones aprobadas en `E3.6`.
 
-**Propuesta de criterio:** preferir una solución probada y mantenida; no escribir hashing, tokens ni protocolos criptográficos propios. Si el proveedor autentica por correo y no por identificador, diseñar la traducción segura o solicitar un cambio de requisito; no reemplazar login por correo silenciosamente. Si la revocación del proveedor no invalida de inmediato todos los tokens emitidos, agregar comprobación de sesión/estado/versión autorizada en servidor (diseño pendiente), sin esperar a expiración.
+**Entregable:** registro breve de decisiones, documentación oficial consultada y prueba de concepto cuando resulte necesaria.
 
-Definir operación de alta de cuenta y credencial sin dejar cuentas huérfanas. Si identidad externa y PostgreSQL no comparten transacción, especificar coordinación, compensación y reconciliación; nunca afirmar atomicidad distribuida inexistente. Establecer comportamiento ante fallo del proveedor, persistencia o auditoría. **Gate G4:** decisión aprobada, documentación técnica oficial consultada para versión concreta, prueba de concepto de las restricciones críticas si hace falta, y diseño de fallo/reintento revisado.
+**Tiempo objetivo:** 1 día.
 
-### E5. Persistencia real y migraciones
+**Gate G4:** decisión aprobada por el responsable humano, documentación técnica oficial consultada para versión concreta, prueba de concepto de restricciones críticas si hace falta, y `P-10` resuelta.
 
-Derivar el modelo lógico de los contratos y reglas ya verificados. No diseñar toda la planta. Ver sección 9. Definir migración versionada, restricciones, índices justificados, mapeo dominio↔BD, transacciones, concurrencia y semillas de roles. Implementar adaptadores reales y ejecutar pruebas de integración en BD aislada. No tocar datos productivos. **Gate G5:** migración reproducible desde BD vacía, actualización no destructiva si ya hay esquema, integridad y revocación/auditoría verificadas, pruebas concurrentes.
+### E5. Persistencia real (Issue #16)
 
-### E6. Integración con Next.js y UI mínima
+- Formalización de `DA-009` antes de autorizar migraciones.
+- Resolución de `P-09`.
+- Persistencia PostgreSQL derivada de los contratos existentes.
+- Implementación de adaptadores reales.
+- Verificación de unicidad, protección del último administrador, concurrencia, atomicidad, revocación y auditoría.
+- Reutilización de las pruebas contractuales existentes.
 
-Crear únicamente puntos de entrada necesarios: login, logout, vista autenticada con contexto de rol, listado/alta/edición/desactivación/cambio de rol/desbloqueo de usuarios para Administrador y configuración mínima de seguridad si corresponde. Rutas definitivas y Server Actions vs Route Handlers según decisión de equipo. Mostrar errores comprensibles, impedir acciones no aplicables en pantalla, y volver a comprobar todas las operaciones en servidor. No diseñar dashboards de planta ni navegación de funciones aún inexistentes. No enviar secretos ni usar credenciales privilegiadas de BD desde el cliente.
+**Tiempo objetivo:** 1–2 días.
 
-**Gate G6:** pruebas de interacción, invocación directa no autorizada rechazada, invalidación comprobada con una sesión abierta, acceso y configuración limitados por rol.
+**Gate G5:** migración reproducible desde BD vacía, actualización no destructiva si ya hay esquema, integridad y revocación/auditoría verificadas, pruebas concurrentes aprobadas.
 
-### E7. Verificación integral y cierre del incremento
+### E6. Integración e interfaz funcional (Issue #17)
 
-Ejecutar pruebas de aceptación, seguridad, integración y regresión; revisar trazabilidad, decisiones pendientes, resultados reales y límites del incremento. Mostrar demostración de creación, acceso, cambio de rol, revocación, desactivación, bloqueo, desbloqueo, auditoría y configuración de seguridad. Verificar build, lint y typecheck. Integrar mediante PR revisado, registrar versión/commit y documentación. Despliegue solo si se autoriza y el entorno está preparado; no exponer un alta administrativa insegura en Vercel. **Gate G7:** cumplir Definition of Done (sección 12). La validación con usuarios reales de planta sigue siendo distinta de verificación académica.
+- Resolución de `P-11`.
+- Integración con Next.js.
+- Inicio y cierre de sesión.
+- Administración de usuarios.
+- Configuración básica de seguridad.
+- Autorización efectiva en servidor.
+
+No construir dashboards industriales ni funcionalidades ajenas al alcance de `M0.1`.
+
+**Tiempo objetivo:** 1–2 días.
+
+**Gate G6:** pruebas de interacción, invocación directa no autorizada rechazada en servidor, invalidación comprobada con sesión abierta, acceso y configuración limitados por rol.
+
+### E7. Verificación y cierre (Issue #18)
+
+- Demostración funcional de principio a fin.
+- Ejecución de pruebas y comprobaciones técnicas pertinentes.
+- Reevaluación de `P-04 D`.
+- Reconciliación de `P-12` y alcance real de los requisitos.
+- Registro de limitaciones, integración y aprobación humana de `G7`.
+
+**Tiempo objetivo:** medio día.
+
+**Gate G7:** cumplir Definition of Done (sección 12) y aprobación humana de cierre de `M0.1`. La validación con usuarios reales de planta sigue siendo distinta de verificación académica.
+
+> **Nota sobre tiempos objetivo:** los tiempos son estimaciones orientativas, no criterios que permitan omitir requisitos críticos.
 
 ## 8. Contratos y componentes candidatos
 
@@ -589,7 +622,7 @@ Copiar al agente junto con este documento y las fuentes disponibles:
 
 ## 15. Punto de continuidad y referencias de estudio
 
-**Acción inmediata:** con E0/G0, E1/G1 y el diseño E2-A (`docs/architecture/IDENTITY_ACCESS_DESIGN.md` v0.3) aprobados por el responsable humano, someter esta reconciliación documental a revisión humana y, una vez aceptada, implementar y verificar con pruebas unitarias puras las políticas RBAC y de bloqueo junto con los contratos mínimos de E2 para su evaluación en Gate G2. No modificar `User` v1.1 ni avanzar a E3, proveedor de autenticación, persistencia, migraciones o UI.
+**Acción inmediata:** con `E0`–`E3` completadas y `Gate G3` cerrada formalmente, `E4` permanece pendiente de autorización humana para su refinamiento técnico (`P-07`, `P-08`, estrategia transaccional y `P-10`). No iniciar `E4`, no seleccionar proveedor de autenticación ni modificar código productivo o pruebas hasta recibir aprobación humana.
 
 Lectura de referencia según el ensayo (no se comprobó directamente el libro): Roger S. Pressman, *Ingeniería del software: un enfoque práctico*, 7.ª ed. (2010): capítulo 8, conceptos de diseño e independencia funcional (ensayo cita pp. 190–193); capítulos de diseño arquitectónico y de componentes (9 y 10, verificar índice del ejemplar); gestión de configuración (cap. 22, verificar índice); verificación y validación (ensayo cita p. 384). Cockburn, *Hexagonal Architecture* (2005), referencia incluida en S2. Consultar documentación oficial de Next.js, TypeScript, Vitest y del proveedor elegido al tomar decisiones dependientes de sus versiones. Este documento no pretende sustituir dichas referencias ni afirma conformidad normativa certificada.
 
@@ -601,5 +634,6 @@ Lectura de referencia según el ensayo (no se comprobó directamente el libro): 
 | 0.2 | 2026-12-15 | Cabecera, §2.1, §4.3, §5.3, §7 (E2), §8, §8.1, §8.2, §10.1, §11, §13, §15 | Reconciliación con `docs/architecture/IDENTITY_ACCESS_DESIGN.md` v0.3 tras aprobación humana de E2-A (cierre de P-05 y P-06; P-04 y P-10 mantenidos pendientes; separación de fronteras `identity`/`configuration`/`audit` y verificación E2/E3/E5) |
 | 0.3 | 2026-12-16 | Cabecera, §2.1, §4.2, §4.3, §5.1, §11 (T-ID-16), §13 (P-04/P-06), §15 | Registro de decisiones aprobadas de P-04 en E3.2 (protección del último `SYSTEM_ADMIN` activo en desactivación y cambio de rol, auto-cambio de rol con otro administrador activo, no-op sin cambios efectivos; reactivación mantenida diferida) |
 | 0.4 | 2026-12-17 | Cabecera, §13 (`P-04`, `P-10`, `P-12`) | Reconciliación tras cierre formal de Gate G3 (E3.1–E3.6 completadas con 238 pruebas; `P-04 D` diferida hasta antes de cerrar M0.1; `P-10` trasladada a E4 como condición de G4; `DA-009` pendiente hasta E4/E5) |
+| 0.5 | 2026-12-17 | Cabecera, §7 (`E4`–`E7`), §15 | Simplificación de la planificación `E4`–`E7` y adopción de metodología proporcional a la madurez del producto (plan de continuidad `M0.1`) |
 
 Para futuras actualizaciones del plan, registrar versión, fecha, sección afectada, motivo, RF/CU/DA afectados, aprobación humana y evidencia. Mantener un solo documento vigente y evitar duplicar decisiones entre agentes. Toda modificación debe conservar la trazabilidad con las fuentes.

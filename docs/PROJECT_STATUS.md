@@ -4,7 +4,7 @@
 
 - Proyecto: MES para plantas concentradoras de minerales.
 - Módulo seleccionado: Identidad y Control de Acceso.
-- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.4).
+- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.5).
 - Diseño de acceso y seguridad E2: `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3, aprobado en E2-A).
 - Registro de decisiones arquitectónicas: `docs/architecture/DECISIONS.md`.
 - Decisiones arquitectónicas aprobadas: DA-001 a DA-008 (incluye reconciliación de DA-006 como aprobada).
@@ -21,10 +21,13 @@
   - **E3.4 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** puertos `LockoutStateRepository` y `SecurityPolicyReader` (solo lectura), integración de `LockoutPolicy` en `Login`, caso de uso `UnlockUser` y auditoría `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` conforme a P-05 y P-06 (`RF-002 / CU-002`, corte mínimo `RF-006` y `RF-007`, `I-09`..`I-12`, `I-14`, `I-16`).
   - **E3.5 — Aplicación con dobles en memoria (completada y aprobada por el responsable humano):** puerto público `AuthorizationService`, ampliación de `SessionService` (`resolveSession`, `revokeSession`), casos de uso `Authorize`, `Logout` y `RevokeUserSessions`, y error tipado `SELF_SESSION_REVOCATION` manteniendo P-10 diferido sin `LOGOUT_SUCCEEDED` ni `USER_SESSIONS_REVOKED` (`RF-001`, `RF-002 / CU-002`, `DA-002`, `I-08`, `I-12`, `I-13`, `I-16`).
   - **E3.6 — Aplicación con dobles en memoria (completada, verificada y aprobada por el responsable humano):** corte mínimo del módulo `configuration` con casos de uso `GetSecurityPolicy` (`security.policy.read`) y `UpdateSecurityPolicy` (`security.policy.update`), contratos `ConfigurationSecurityPolicyReader` (`SecurityPolicySnapshot` con revisión opaca) y `SecurityPolicyWriter` (`commitChange` atómico con evento `SECURITY_POLICY_CHANGED` bajo categoría `TECHNICAL_GOVERNANCE_AND_MASTER_DATA` y sin duplicación en comando), adaptador `ConfigurationSecurityPolicyReaderAdapter` hacia `SecurityPolicyReader` de `identity`, aislamiento de errores `SecurityPolicyUnavailableError` / `DEPENDENCY_FAILURE` en `Login`, doble en memoria de estado lógico único (`C-01`–`C-08`), suite contractual reutilizable (9 pruebas) y pruebas de aplicación y colaboración intermodular (20 pruebas) (`RF-006 / CU-006` parcial, `RF-002 / CU-002`, `RF-007` parcial, `DA-002`..`DA-008`, `I-10`, `I-12`, `I-15`, `I-16`).
-- **Pendientes de etapas posteriores (`E4`–`E7`):**
-  - Resolución integral de `P-10` (condición obligatoria para cerrar `Gate G4`) y formalización de `DA-009` antes de autorizar migraciones en `E5`; reevaluación de `P-04 D` (reactivación de usuarios) antes del cierre definitivo de `M0.1`.
-  - Proveedor real de autenticación, estrategia transaccional y provisión de credenciales (`E4`), persistencia PostgreSQL y migraciones (`E5`), e integración Next.js / UI (`E6`).
-- **Nota de alcance:** ningún requisito (`RF-001`, `RF-002`, `RF-006`, `RF-007`) ni `M0.3` están completados a nivel de sistema; la persistencia real y la autenticación real **no** están implementadas. La evidencia de `E3.1`–`E3.6` se verificó exclusivamente con dobles en memoria.
+- **Pendientes de etapas posteriores (`E4`–`E7`, plan simplificado v0.5):**
+  - **E4 — Decisiones técnicas (Issue #15, objetivo orientativo: 1 día):** selección del proveedor de autenticación y provisión de credenciales (`P-07`), estrategia de sesiones/expiración/revocación (`P-08`), consistencia transaccional y tratamiento de fallos, y resolución de `P-10` (conservando `E3.6`, condición obligatoria para `Gate G4`).
+  - **E5 — Persistencia real (Issue #16, objetivo orientativo: 1–2 días):** formalización de `DA-009` antes de autorizar migraciones, resolución de `P-09`, persistencia PostgreSQL derivada de los contratos existentes, adaptadores reales, verificación de unicidad/protección del último administrador/concurrencia/atomicidad/revocación/auditoría y reutilización de pruebas contractuales.
+  - **E6 — Integración e interfaz funcional (Issue #17, objetivo orientativo: 1–2 días):** resolución de `P-11`, integración con Next.js, inicio y cierre de sesión, administración de usuarios, configuración básica de seguridad y autorización efectiva en servidor (sin dashboards industriales ni funcionalidades ajenas a `M0.1`).
+  - **E7 — Verificación y cierre (Issue #18, objetivo orientativo: medio día):** demostración funcional de principio a fin, ejecución de pruebas y comprobaciones técnicas pertinentes, reevaluación de `P-04 D`, reconciliación de `P-12` y alcance real de requisitos, registro de limitaciones, integración y aprobación humana de `G7`.
+  - *Nota:* los tiempos objetivo son estimaciones orientativas, no criterios que permitan omitir requisitos críticos.
+- **Alcance parcial actual de requisitos:** `RF-001`, `RF-002`, `RF-006` y `RF-007` tienen alcance parcial (verificado en dominio y aplicación con dobles en memoria; persistencia real, autenticación real e interfaz Next.js **no** están implementadas). Ningún requisito ni `M0.3` está completado a nivel de sistema.
 
 ## Etapa actual
 
@@ -44,7 +47,7 @@
 - **E3.5 (Aplicación con dobles — `Authorize`, `Logout` y `RevokeUserSessions`):** completada y aprobada por el responsable humano (ver «Resultados reales de E3.5»).
 - **E3.6 (Aplicación con dobles — Configuración mínima de seguridad en `configuration`):** completada, verificada y aprobada por el responsable humano (ver «Resultados reales de E3.6»).
 - **Gate G3:** cerrada formalmente por el responsable humano (2026-12-17), ratificando el diferimiento de `P-04 D` (reevaluar antes de cerrar `M0.1`), el traslado de `P-10` como condición obligatoria para `G4` y la permanencia de `DA-009` pendiente (`P-12`) hasta `E4`/`E5`.
-- **E4 (Decisiones técnicas y transaccionales):** pendiente de autorización humana (`Backlog`).
+- **E4 (Decisiones técnicas — Issue #15):** siguiente etapa pendiente de refinamiento técnico y autorización humana (`Backlog`).
 
 ## Estado de preparación
 
