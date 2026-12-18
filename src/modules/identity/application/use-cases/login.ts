@@ -29,6 +29,7 @@ import {
   type SecurityPolicyReader,
 } from "../../ports/outbound/security-policy-reader";
 import type { SessionService } from "../../ports/outbound/session-service";
+import type { TransactionRunner } from "../../ports/outbound/transaction-runner";
 import type { AuthenticatedActorContext } from "../context/authenticated-actor-context";
 import { createLoginResult, type LoginResult } from "../dto/login-result.dto";
 import { IdentityApplicationError } from "../errors/identity-application-error";
@@ -52,6 +53,7 @@ export interface LoginDependencies {
   readonly sessionService: SessionService;
   readonly auditWriter: AuditWriter;
   readonly clock: Clock;
+  readonly transactionRunner: TransactionRunner;
 }
 
 const INVALID_CREDENTIALS_MESSAGE = "Credenciales inválidas o acceso no disponible";
@@ -64,6 +66,10 @@ function toAuditLockoutSnapshot(state: LockoutState): Readonly<Record<string, un
   });
 }
 
+type LoginTxOutcome =
+  | { readonly ok: true; readonly result: LoginResult }
+  | { readonly ok: false; readonly error: IdentityApplicationError; readonly runDummyVerify: boolean };
+
 export class Login {
   private readonly userRepository: UserRepository;
   private readonly lockoutStateRepository: LockoutStateRepository;
@@ -72,6 +78,7 @@ export class Login {
   private readonly sessionService: SessionService;
   private readonly auditWriter: AuditWriter;
   private readonly clock: Clock;
+  private readonly transactionRunner: TransactionRunner;
 
   constructor(dependencies: LoginDependencies) {
     this.userRepository = dependencies.userRepository;
@@ -81,6 +88,7 @@ export class Login {
     this.sessionService = dependencies.sessionService;
     this.auditWriter = dependencies.auditWriter;
     this.clock = dependencies.clock;
+    this.transactionRunner = dependencies.transactionRunner;
   }
 
   async execute(input: LoginInput): Promise<LoginResult> {
@@ -98,68 +106,99 @@ export class Login {
     }
 
     const normalizedIdentifier = input.loginIdentifier.trim().toLowerCase();
-    const user = await this.userRepository.findByLoginIdentifier(normalizedIdentifier);
+    const candidateUser = await this.userRepository.findByLoginIdentifier(normalizedIdentifier);
 
-    if (user === null) {
+    if (candidateUser === null) {
+      await this.runDummyVerify(input.password);
       throw await this.recordFailedLogin(this.clock.now(), null, "USER_NOT_FOUND");
     }
 
-    if (user.status !== "ACTIVE") {
-      throw await this.recordFailedLogin(this.clock.now(), user.id, "ACCOUNT_INACTIVE");
-    }
-
-    const now = this.clock.now();
-    const policyConfig = await this.readValidLockoutPolicy();
-    const currentLockoutState = (await this.lockoutStateRepository.findByUserId(user.id)) ?? INITIAL_LOCKOUT_STATE;
-    const preAuth = evaluatePreAuthentication(currentLockoutState, policyConfig, now);
-
-    if (!preAuth.allowed) {
-      if (preAuth.lockApplied) {
-        await this.lockoutStateRepository.save(user.id, preAuth.state);
-        await this.recordAccountLocked(now, user.id, currentLockoutState, preAuth.state);
+    // E4 D3 / C-E4-04: las actualizaciones de bloqueo y eventos LOGIN_FAILED/ACCOUNT_LOCKED
+    // se confirman (COMMIT) antes de lanzar INVALID_CREDENTIALS al llamador.
+    const outcome = await this.transactionRunner.runInTransaction<LoginTxOutcome>(async () => {
+      const user = await this.userRepository.findByIdForUpdate(candidateUser.id);
+      if (user === null) {
+        const error = await this.recordFailedLogin(this.clock.now(), null, "USER_NOT_FOUND");
+        return { ok: false, error, runDummyVerify: true };
       }
-      throw await this.recordFailedLogin(now, user.id, "ACCOUNT_LOCKED");
-    }
 
-    const validPassword = await this.credentialService.verifyPassword(user.id, input.password);
-    if (!validPassword) {
-      const failedResult = registerFailedAttempt(preAuth.state, policyConfig, now);
-      await this.lockoutStateRepository.save(user.id, failedResult.state);
-      const failureError = await this.recordFailedLogin(now, user.id, "INVALID_CREDENTIALS");
-      if (failedResult.lockApplied) {
-        await this.recordAccountLocked(now, user.id, currentLockoutState, failedResult.state);
+      if (user.status !== "ACTIVE") {
+        const error = await this.recordFailedLogin(this.clock.now(), user.id, "ACCOUNT_INACTIVE");
+        return { ok: false, error, runDummyVerify: true };
       }
-      throw failureError;
-    }
 
-    const resetState = registerSuccessfulAuthentication();
-    if (
-      currentLockoutState.failedAttempts !== resetState.failedAttempts ||
-      currentLockoutState.lockedUntil !== resetState.lockedUntil
-    ) {
-      await this.lockoutStateRepository.save(user.id, resetState);
-    }
+      const now = this.clock.now();
+      const policyConfig = await this.readValidLockoutPolicy();
+      const currentLockoutState = (await this.lockoutStateRepository.findByUserId(user.id)) ?? INITIAL_LOCKOUT_STATE;
+      const preAuth = evaluatePreAuthentication(currentLockoutState, policyConfig, now);
 
-    const { sessionId } = await this.sessionService.createSession({
-      userId: user.id,
-      issuedAt: now,
+      if (!preAuth.allowed) {
+        if (preAuth.lockApplied) {
+          await this.lockoutStateRepository.save(user.id, preAuth.state);
+          await this.recordAccountLocked(now, user.id, currentLockoutState, preAuth.state);
+        }
+        const error = await this.recordFailedLogin(now, user.id, "ACCOUNT_LOCKED");
+        return { ok: false, error, runDummyVerify: true };
+      }
+
+      const validPassword = await this.credentialService.verifyPassword(user.id, input.password);
+      if (!validPassword) {
+        const failedResult = registerFailedAttempt(preAuth.state, policyConfig, now);
+        await this.lockoutStateRepository.save(user.id, failedResult.state);
+        const failureError = await this.recordFailedLogin(now, user.id, "INVALID_CREDENTIALS");
+        if (failedResult.lockApplied) {
+          await this.recordAccountLocked(now, user.id, currentLockoutState, failedResult.state);
+        }
+        return { ok: false, error: failureError, runDummyVerify: false };
+      }
+
+      const resetState = registerSuccessfulAuthentication();
+      if (
+        currentLockoutState.failedAttempts !== resetState.failedAttempts ||
+        currentLockoutState.lockedUntil !== resetState.lockedUntil
+      ) {
+        await this.lockoutStateRepository.save(user.id, resetState);
+      }
+
+      const { sessionId } = await this.sessionService.createSession({
+        userId: user.id,
+        issuedAt: now,
+      });
+
+      if (typeof sessionId !== "string" || sessionId.trim().length === 0) {
+        throw new Error("SessionService devolvió un identificador de sesión inválido");
+      }
+
+      const actor: AuthenticatedActorContext = {
+        actorId: user.id,
+        actorRole: user.role,
+        actorStatus: user.status,
+      };
+
+      return {
+        ok: true,
+        result: createLoginResult({
+          sessionId,
+          issuedAt: now,
+          actor,
+        }),
+      };
     });
 
-    if (typeof sessionId !== "string" || sessionId.trim().length === 0) {
-      throw new Error("SessionService devolvió un identificador de sesión inválido");
+    if (!outcome.ok) {
+      if (outcome.runDummyVerify) {
+        await this.runDummyVerify(input.password);
+      }
+      throw outcome.error;
     }
 
-    const actor: AuthenticatedActorContext = {
-      actorId: user.id,
-      actorRole: user.role,
-      actorStatus: user.status,
-    };
+    return outcome.result;
+  }
 
-    return createLoginResult({
-      sessionId,
-      issuedAt: now,
-      actor,
-    });
+  private async runDummyVerify(plainPassword: string): Promise<void> {
+    if (typeof this.credentialService.verifyAgainstDummy === "function") {
+      await this.credentialService.verifyAgainstDummy(plainPassword);
+    }
   }
 
   private async readValidLockoutPolicy(): Promise<LockoutPolicyConfig> {

@@ -18,7 +18,7 @@ Este documento consolida el registro vigente de decisiones arquitectónicas del 
 | DA-006 | Organización interna mediante arquitectura hexagonal proporcional. | Aprobada |
 | DA-007 | RBAC con roles y permisos preestablecidos. | Aprobada |
 | DA-008 | Persistencia de roles en PostgreSQL y definición de permisos en código. | Aprobada |
-| DA-009 | Diseño evolutivo del esquema mediante migraciones. | Pendiente de formalización |
+| DA-009 | Diseño evolutivo del esquema mediante migraciones (Prisma Migrate, `P-09`). | Aprobada |
 
 ---
 
@@ -153,8 +153,13 @@ Este documento consolida el registro vigente de decisiones arquitectónicas del 
 
 ## DA-009 — Diseño evolutivo del esquema mediante migraciones
 
-**Estado:** Pendiente de formalización
+**Estado:** Aprobada *(formalizada en E5 — Issue #16, junto con la resolución de `P-09`)*
 
-**Propuesta registrada (no aprobada formalmente como DA):** adoptar un diseño evolutivo del esquema de base de datos mediante migraciones versionadas y revisadas, trabajando por módulo desde el dominio y la aplicación antes de definir la persistencia física (referenciada en `docs/PROJECT_STATUS.md` y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` §3 y §13 P-12).
+**Decisión:** adoptar un diseño evolutivo del esquema de base de datos PostgreSQL 17 mediante migraciones versionadas, revisadas y reproducibles administradas exclusivamente con **Prisma Migrate** (`prisma/schema.prisma` y `prisma/migrations/`), manteniendo los tres esquemas lógicos (`identity`, `configuration`, `audit`) dentro de una única base de datos (`DA-003`), separación estricta entre permisos de migración (`mes_migrator`) y permisos de ejecución (`mes_app`), y sin introducir dependencias de Prisma en dominio ni aplicación (`DA-005`, `DA-006`).
 
-**Restricción vigente:** requiere aprobación humana explícita antes de considerarse aprobada. No autoriza crear DDL ni migraciones antes de la etapa correspondiente (`E5`).
+**Fundamento:** trazabilidad de cambios de esquema, reproducibilidad desde base vacía, menor privilegio operativo, atomicidad transaccional y evolución controlada por módulo.
+
+**Consecuencia técnica:**
+
+- Prisma Client se utiliza para operaciones ordinarias dentro de los adaptadores de salida de cada módulo; SQL parametrizado (`$queryRaw` / `$executeRaw`) se restringe a bloqueos explícitos (`SELECT ... FOR UPDATE`, `LOCK TABLE ... IN SHARE ROW EXCLUSIVE MODE`) y DDL de restricciones/triggers/privilegios en migraciones.
+- Toda modificación futura del esquema debe incorporarse mediante una nueva migración versionada en `prisma/migrations/` ejecutada con el rol `mes_migrator`.

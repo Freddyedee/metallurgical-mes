@@ -17,6 +17,7 @@ export type IdentityAuditAction =
   | "USER_UPDATED"
   | "USER_ROLE_CHANGED"
   | "USER_DEACTIVATED"
+  | "USER_SESSIONS_REVOKED"
   | "LOGIN_FAILED"
   | "ACCOUNT_LOCKED"
   | "ACCOUNT_UNLOCKED"

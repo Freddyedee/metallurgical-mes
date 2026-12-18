@@ -16,6 +16,7 @@ import type { AuditWriter } from "../../ports/outbound/audit-writer";
 import type { Clock } from "../../ports/outbound/clock";
 import type { LockoutStateRepository } from "../../ports/outbound/repositories/lockout-state-repository";
 import type { UserRepository } from "../../ports/outbound/repositories/user-repository";
+import type { TransactionRunner } from "../../ports/outbound/transaction-runner";
 import { assertAuthorizedActor, type AuthenticatedActorContext } from "../context/authenticated-actor-context";
 import { toAdminUserDto, type AdminUserDto } from "../dto/admin-user.dto";
 import { IdentityApplicationError } from "../errors/identity-application-error";
@@ -29,6 +30,7 @@ export interface UnlockUserDependencies {
   readonly lockoutStateRepository: LockoutStateRepository;
   readonly auditWriter: AuditWriter;
   readonly clock: Clock;
+  readonly transactionRunner: TransactionRunner;
 }
 
 function toAuditLockoutSnapshot(state: LockoutState): Readonly<Record<string, unknown>> {
@@ -43,12 +45,14 @@ export class UnlockUser {
   private readonly lockoutStateRepository: LockoutStateRepository;
   private readonly auditWriter: AuditWriter;
   private readonly clock: Clock;
+  private readonly transactionRunner: TransactionRunner;
 
   constructor(dependencies: UnlockUserDependencies) {
     this.userRepository = dependencies.userRepository;
     this.lockoutStateRepository = dependencies.lockoutStateRepository;
     this.auditWriter = dependencies.auditWriter;
     this.clock = dependencies.clock;
+    this.transactionRunner = dependencies.transactionRunner;
   }
 
   async execute(actor: AuthenticatedActorContext, input: UnlockUserInput): Promise<AdminUserDto> {
@@ -69,34 +73,34 @@ export class UnlockUser {
       throw new IdentityApplicationError("INVALID_INPUT", "userId es obligatorio", "userId");
     }
 
-    const user = await this.userRepository.findById(input.userId);
-    if (user === null) {
-      throw new IdentityApplicationError("USER_NOT_FOUND", "Usuario no encontrado", "userId");
-    }
+    return this.transactionRunner.runInTransaction(async () => {
+      const user = await this.userRepository.findByIdForUpdate(input.userId);
+      if (user === null) {
+        throw new IdentityApplicationError("USER_NOT_FOUND", "Usuario no encontrado", "userId");
+      }
 
-    const previousState = (await this.lockoutStateRepository.findByUserId(user.id)) ?? INITIAL_LOCKOUT_STATE;
-    if (previousState.failedAttempts === 0 && previousState.lockedUntil === null) {
+      const previousState = (await this.lockoutStateRepository.findByUserId(user.id)) ?? INITIAL_LOCKOUT_STATE;
+      if (previousState.failedAttempts === 0 && previousState.lockedUntil === null) {
+        return toAdminUserDto(user);
+      }
+
+      const unlockedState = unlockAccount();
+
+      await this.lockoutStateRepository.save(user.id, unlockedState);
+
+      await this.auditWriter.write({
+        occurredAt: this.clock.now(),
+        actorId: verifiedActor.actorId,
+        actorRole: verifiedActor.actorRole,
+        category: "SECURITY_AND_ACCESS",
+        module: "identity",
+        action: "ACCOUNT_UNLOCKED",
+        targetId: user.id,
+        previousValue: toAuditLockoutSnapshot(previousState),
+        newValue: toAuditLockoutSnapshot(unlockedState),
+      });
+
       return toAdminUserDto(user);
-    }
-
-    const unlockedState = unlockAccount();
-
-    // Sin transacción compartida en E3.4: si `auditWriter.write()` falla tras
-    // guardar, el estado limpio permanece persistido (atomicidad diferida a E5).
-    await this.lockoutStateRepository.save(user.id, unlockedState);
-
-    await this.auditWriter.write({
-      occurredAt: this.clock.now(),
-      actorId: verifiedActor.actorId,
-      actorRole: verifiedActor.actorRole,
-      category: "SECURITY_AND_ACCESS",
-      module: "identity",
-      action: "ACCOUNT_UNLOCKED",
-      targetId: user.id,
-      previousValue: toAuditLockoutSnapshot(previousState),
-      newValue: toAuditLockoutSnapshot(unlockedState),
     });
-
-    return toAdminUserDto(user);
   }
 }

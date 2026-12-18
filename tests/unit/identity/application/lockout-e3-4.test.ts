@@ -31,6 +31,7 @@ import { InMemoryLockoutStateRepository } from "../fakes/in-memory-lockout-state
 import { InMemorySecurityPolicyReader } from "../fakes/in-memory-security-policy-reader";
 import { InMemorySessionService } from "../fakes/in-memory-session-service";
 import { InMemoryUserRepository } from "../fakes/in-memory-user-repository";
+import { PassThroughTransactionRunner } from "../fakes/pass-through-transaction-runner";
 
 const T0 = new Date("2026-12-16T15:00:00.000Z");
 const MINUTE_MS = 60_000;
@@ -65,6 +66,7 @@ function createHarness() {
   const sessionService = new InMemorySessionService();
   const auditWriter = new InMemoryAuditWriter();
   const clock = new FixedClock(T0);
+  const transactionRunner = new PassThroughTransactionRunner();
 
   return {
     userRepository,
@@ -74,6 +76,7 @@ function createHarness() {
     sessionService,
     auditWriter,
     clock,
+    transactionRunner,
     login: new Login({
       userRepository,
       lockoutStateRepository,
@@ -82,12 +85,14 @@ function createHarness() {
       sessionService,
       auditWriter,
       clock,
+      transactionRunner,
     }),
     unlockUser: new UnlockUser({
       userRepository,
       lockoutStateRepository,
       auditWriter,
       clock,
+      transactionRunner,
     }),
   };
 }
@@ -629,6 +634,7 @@ describe("E3.4 — Propagación de errores de dependencias y ausencia de secreto
       sessionService,
       auditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     await expect(
       loginWithFailingPolicy.execute({ loginIdentifier: "jperez", password: "ClaveValida#1" }),
@@ -653,6 +659,7 @@ describe("E3.4 — Propagación de errores de dependencias y ausencia de secreto
       sessionService,
       auditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     await expect(
       loginWithFailingLockoutSave.execute({ loginIdentifier: "jperez", password: "ClaveValida#1" }),
@@ -665,6 +672,7 @@ describe("E3.4 — Propagación de errores de dependencias y ausencia de secreto
       lockoutStateRepository: failingSaveLockoutRepo,
       auditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     await expect(
       unlockWithFailingRepo.execute(ADMIN_ACTOR, { userId: "user-001" }),
@@ -684,6 +692,7 @@ describe("E3.4 — Propagación de errores de dependencias y ausencia de secreto
       lockoutStateRepository,
       auditWriter: failingAudit,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     await expect(
       unlockWithFailingAudit.execute(ADMIN_ACTOR, { userId: "user-001" }),

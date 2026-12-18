@@ -8,6 +8,10 @@ export class InMemoryCredentialService implements CredentialService {
     this.passwords.set(userId, plainPassword);
   }
 
+  async provisionPassword(userId: string, plainPassword: string): Promise<void> {
+    this.passwords.set(userId, plainPassword);
+  }
+
   get verifiedUserIds(): readonly string[] {
     return Object.freeze([...this.verificationCalls]);
   }
@@ -16,5 +20,9 @@ export class InMemoryCredentialService implements CredentialService {
     this.verificationCalls.push(userId);
     const stored = this.passwords.get(userId);
     return stored !== undefined && stored === plainPassword;
+  }
+
+  async verifyAgainstDummy(): Promise<void> {
+    // No-op en el doble de memoria.
   }
 }

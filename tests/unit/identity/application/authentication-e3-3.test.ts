@@ -26,6 +26,7 @@ import { InMemoryLockoutStateRepository } from "../fakes/in-memory-lockout-state
 import { InMemorySecurityPolicyReader } from "../fakes/in-memory-security-policy-reader";
 import { InMemorySessionService } from "../fakes/in-memory-session-service";
 import { InMemoryUserRepository } from "../fakes/in-memory-user-repository";
+import { PassThroughTransactionRunner } from "../fakes/pass-through-transaction-runner";
 
 const T0 = new Date("2026-12-16T14:00:00.000Z");
 
@@ -51,6 +52,7 @@ function createHarness() {
   const sessionService = new InMemorySessionService();
   const auditWriter = new InMemoryAuditWriter();
   const clock = new FixedClock(T0);
+  const transactionRunner = new PassThroughTransactionRunner();
 
   return {
     userRepository,
@@ -60,6 +62,7 @@ function createHarness() {
     sessionService,
     auditWriter,
     clock,
+    transactionRunner,
     login: new Login({
       userRepository,
       lockoutStateRepository,
@@ -68,10 +71,11 @@ function createHarness() {
       sessionService,
       auditWriter,
       clock,
+      transactionRunner,
     }),
     listUsers: new ListUsers({ userRepository, auditWriter, clock }),
-    changeUserRole: new ChangeUserRole({ userRepository, sessionService, auditWriter, clock }),
-    deactivateUser: new DeactivateUser({ userRepository, sessionService, auditWriter, clock }),
+    changeUserRole: new ChangeUserRole({ userRepository, sessionService, auditWriter, clock, transactionRunner }),
+    deactivateUser: new DeactivateUser({ userRepository, sessionService, auditWriter, clock, transactionRunner }),
   };
 }
 
@@ -318,6 +322,9 @@ describe("E3.3 — Fallos de dependencias sin éxito falso (T-ID-39)", () => {
 
     const credentialFailure = new Error("Servicio de credenciales caído");
     const failingCredentials: CredentialService = {
+      provisionPassword: async () => {
+        throw credentialFailure;
+      },
       verifyPassword: async () => {
         throw credentialFailure;
       },
@@ -330,6 +337,7 @@ describe("E3.3 — Fallos de dependencias sin éxito falso (T-ID-39)", () => {
       sessionService,
       auditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     await expect(
       loginWithFailingCreds.execute({ loginIdentifier: "jperez", password: "Clave1" }),
@@ -353,6 +361,7 @@ describe("E3.3 — Fallos de dependencias sin éxito falso (T-ID-39)", () => {
       sessionService: failingSessions,
       auditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     await expect(
       loginWithFailingSession.execute({ loginIdentifier: "jperez", password: "Clave1" }),
@@ -372,6 +381,7 @@ describe("E3.3 — Fallos de dependencias sin éxito falso (T-ID-39)", () => {
       sessionService,
       auditWriter: failingAudit,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     await expect(
       loginWithFailingAudit.execute({ loginIdentifier: "jperez", password: "incorrecta" }),

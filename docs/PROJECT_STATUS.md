@@ -8,8 +8,8 @@
 - Diseño de acceso y seguridad E2: `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3, aprobado en E2-A).
 - Decisiones técnicas y transaccionales E4: `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` (v1.0, `D1`–`D4` y `C-E4-01`..`C-E4-05` aprobadas formalmente; `Gate G4` cerrada).
 - Registro de decisiones arquitectónicas: `docs/architecture/DECISIONS.md`.
-- Decisiones arquitectónicas aprobadas: DA-001 a DA-008 (incluye reconciliación de DA-006 como aprobada).
-- DA-009: pendiente de formalización.
+- Decisiones arquitectónicas aprobadas: DA-001 a DA-009 (incluye reconciliación de DA-006 y formalización de DA-009 en E5).
+- P-09: resuelta con Prisma ORM (`6.19.3`) y Prisma Migrate sobre PostgreSQL 17.
 
 ### Estado real de requisitos (distinción diseño / implementado / verificado)
 
@@ -45,7 +45,7 @@
 
 ## Etapa actual
 
-**E4 (`Issue #15`) completada y `Gate G4` cerrada formalmente por el responsable humano** (`D1`–`D4` y `C-E4-01`..`C-E4-05` aprobadas; línea base de código verificada con **238 pruebas aprobadas en 10 archivos**). **E5 (`Issue #16`)** pasa a refinamiento de propuesta técnica previa a implementación.
+**E5 (`Issue #16`) completada y `Gate G5` cerrada formalmente por el responsable humano (2026-12-18).** `DA-009` formalizada y `P-09` resuelta con Prisma `6.19.3` / `@prisma/client` `6.19.3` y PostgreSQL 17 en Docker Desktop. **E6 (`Issue #17`)** permanece sin iniciar.
 
 - **E0 (Validación de la línea base técnica):** completada.
 - **Gate G0:** aprobada por el responsable humano.
@@ -62,8 +62,9 @@
 - **E3.6 (Aplicación con dobles — Configuración mínima de seguridad en `configuration`):** completada, verificada y aprobada por el responsable humano (ver «Resultados reales de E3.6»).
 - **Gate G3:** cerrada formalmente por el responsable humano (2026-12-17), ratificando el diferimiento de `P-04 D` (reevaluar antes de cerrar `M0.1`), el traslado de `P-10` como condición obligatoria para `G4` y la permanencia de `DA-009` pendiente (`P-12`) hasta `E4`/`E5`.
 - **E4 (Decisiones técnicas — Issue #15):** completada y aprobada por el responsable humano (`D1`–`D4` y `C-E4-01`..`C-E4-05` registradas en `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` v0.6).
-- **Gate G4:** cerrada formalmente por el responsable humano (2026-12-18), cerrando `P-07`, `P-08` y `P-10` y dejando `DA-009` (`P-12`) y `P-09` para aprobación previa a las migraciones de `E5`.
-- **E5 (Persistencia real — Issue #16):** siguiente etapa en preparación de propuesta técnica (`DA-009`, `P-09`, entorno PostgreSQL, esquema mínimo, migraciones, adaptadores y pruebas críticas), sin migraciones ni cambios productivos autorizados todavía.
+- **Gate G4:** cerrada formalmente por el responsable humano (2026-12-18), cerrando `P-07`, `P-08` y `P-10`.
+- **E5 (Persistencia real y migraciones — Issue #16):** implementada y verificada localmente contra PostgreSQL 17 en Docker Desktop (dev `:5432` y test `:5433` separados con volúmenes persistentes).
+- **Gate G5:** cerrada formalmente por el responsable humano (2026-12-18), verificando persistencia tras reinicio de `metallurgical-mes-pg-test`, reejecución idempotente de `prisma migrate deploy`, rechazo de duplicados, concurrencia `Login` vs `RevokeUserSessions`, imposibilidad de `TRUNCATE` con `mes_app`, y ausencia de credenciales activas en archivos versionables (`.env.example` versionado y `.env` ignorado).
 
 ## Estado de preparación
 
@@ -74,6 +75,22 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 - `src/modules/identity/domain/role.ts`: catálogo cerrado de ocho roles oficiales (`ROLE_CODES` congelado), tipo `RoleCode` y validación en tiempo de ejecución `isRoleCode()`.
 - `src/modules/identity/domain/user.ts`: entidad `User` (`create`, `updateProfile`, `changeRole`, `deactivate`, `reconstitute`), catálogo `USER_STATUSES` congelado, tipo `UserStatus` y errores `UserDomainError`.
 - `tests/unit/identity/user.test.ts`: pruebas unitarias del contrato de dominio v1.1 e inmutabilidad de catálogos.
+
+### Entregables de E5 (aprobados; Gate G5 cerrada)
+
+- Infraestructura Docker y BD: `docker-compose.yml` (`postgres-dev` `:5432` y `postgres-test` `:5433` con volúmenes persistentes), `docker/postgres/init/01-init-roles-and-schemas.sh` (`mes_migrator` vs `mes_app`), `.env.example`.
+- Esquema y migración Prisma: `prisma/schema.prisma`, `prisma/migrations/migration_lock.toml`, `prisma/migrations/20261218180000_init_identity_configuration_audit/migration.sql` (tres esquemas: `identity`, `configuration`, `audit`; restricciones `CHECK`; semilla de 8 roles oficiales y política inicial `5/15/rev 1`; trigger append-only `audit_log_immutable_trigger`; privilegios mínimos para `mes_app`).
+- Ajustes E4 (`D1`–`D4`): `src/modules/identity/domain/password-policy.ts`, `src/modules/identity/ports/outbound/transaction-runner.ts`, `CredentialService.provisionPassword` / `verifyAgainstDummy`, `AuditWriter` (`USER_SESSIONS_REVOKED`), `UserRepository.findByIdForUpdate` / `countActiveByRoleForUpdate`, orden determinista de bloqueos en `ChangeUserRole`/`DeactivateUser` para prevenir deadlocks, y commit-before-throw en `Login`.
+- Infraestructura compartida y adaptadores: `src/infrastructure/database/` (`prisma-client.ts`, `prisma-transaction-context.ts`, `prisma-transaction-runner.ts`), `src/modules/identity/adapters/outbound/` (`prisma-user-repository.ts`, `prisma-lockout-state-repository.ts`, `prisma-session-service.ts`, `scrypt-prisma-credential-service.ts`, `system-clock.ts`, `bootstrap-system-admin.ts`), `scripts/bootstrap-admin.ts`, `src/modules/audit/adapters/outbound/prisma-audit-writer.ts`, `src/modules/configuration/adapters/outbound/` (`prisma-security-policy-reader.ts`, `prisma-security-policy-writer.ts`).
+- Pruebas: `tests/unit/identity/fakes/pass-through-transaction-runner.ts`, `tests/unit/identity/password-policy.test.ts` (4 pruebas), `tests/integration/postgres-test-guard.ts`, `tests/integration/security-policy-postgres.contract.test.ts` (9 pruebas contractuales sobre PostgreSQL 17 real), `tests/integration/identity-persistence.integration.test.ts` (8 pruebas de integración y concurrencia real).
+
+### Resultados reales de E5 (2026-12-18)
+
+- Pruebas unitarias (`npm run test:unit`): **242 pruebas aprobadas en 11 archivos** (238 existentes + 4 de `password-policy.ts`).
+- Pruebas de integración PostgreSQL 17 (`npm run test:integration`): **19 pruebas aprobadas en 2 archivos** (10 de persistencia/concurrencia/privilegios/duplicados/bootstrap + 9 contractuales `SecurityPolicyStore` sobre PostgreSQL 17 real, protegidas por `postgres-test-guard.ts` sin fallbacks literales).
+- Typecheck (`npm run typecheck`): aprobado (código de salida 0).
+- Lint (`npm run lint`): aprobado (código de salida 0).
+- Build (`npm run build`): aprobado (compilación exitosa con Turbopack).
 
 ### Entregables de E3.6 (aprobados)
 
@@ -249,4 +266,5 @@ Obtener aprobación humana sobre la propuesta técnica integral de **E5** (`DA-0
 - **2026-12-16 — E3.4 completada y aprobada:** creados `LockoutStateRepository` y `SecurityPolicyReader`, integrada `LockoutPolicy` en `Login`, implementado `UnlockUser` (con semántica *no-op* cuando `failedAttempts === 0 && lockedUntil === null` y propagación de fallos de `AuditWriter` con estado parcial pendiente de atomicidad en E5) y añadidas acciones `ACCOUNT_LOCKED` / `ACCOUNT_UNLOCKED` con 14 pruebas nuevas sobre dobles en memoria; 196 pruebas en 7 archivos aprobadas y publicadas en el commit `3da1053`.
 - **2026-12-16 — E3.5 completada y aprobada; cierre formal de Gate G2:** el responsable humano aprobó formalmente el cierre de **Gate G2** (`E2`), confirmó la aprobación de **E3.4** (`3da1053`, 14 pruebas propias / 196 acumuladas) y aprobó **E3.5** (`499f039`, puerto público `AuthorizationService`, `SessionService` ampliado con `resolveSession`/`revokeSession`, `Authorize`, `Logout`, `RevokeUserSessions`, `SELF_SESSION_REVOCATION` y 13 pruebas nuevas; **209 pruebas aprobadas en 8 archivos**, `typecheck`, `lint`, `build` y `git diff --check` satisfactorios). **E3.6** queda como siguiente incremento pendiente y **Gate G3** permanece abierta.
 - **2026-12-17 — Cierre formal de Gate G3 y ratificación de decisiones (`P-04 D`, `P-10`, `P-12`):** el responsable humano aprobó formalmente el cierre de **E3** y **Gate G3** sobre la línea base `12f8d0a` (**117 pruebas de E3**, **238 pruebas acumuladas en 10 archivos**), ratificando: (a) `P-04 D` mantenida diferida (`User` v1.1 sin `activate()`, reevaluar antes del cierre de `M0.1`); (b) `P-10` trasladada formalmente a `E4` como condición obligatoria para cerrar `G4` (conservando `D4`/`D5` de `E3.6`); y (c) `P-12` con `DA-009` pendiente de formalización hasta `E4`/`E5`, manteniendo el alcance parcial de `RF-001`, `RF-002`, `RF-006` y `RF-007`. **E4** permanece en `Backlog` sin iniciar.
+- **2026-12-18 — Cierre formal de E5 y aprobación humana de Gate G5 (Issue #16, `DA-009`, `P-09`):** formalizada `DA-009` y resuelta `P-09` con Prisma `6.19.3` y PostgreSQL 17 en Docker Desktop (entornos dev `:5432` y test `:5433` separados con volúmenes persistentes). Aplicada la migración inicial `20261218180000_init_identity_configuration_audit` con los esquemas `identity`, `configuration` y `audit`, separación `mes_migrator` vs `mes_app`, trigger append-only en `audit.audit_log`, semilla de 8 roles y política `5/15/rev 1`. Eliminados fallbacks de credenciales en `docker-compose.yml`, `.env.example` y `postgres-test-guard.ts` (`.env.example` versionable, `.env` ignorado). Verificadas persistencia tras reinicio de contenedor, reejecución idempotente de migraciones, rechazo de duplicados, concurrencia `Login` vs `RevokeUserSessions`, bloqueo de `TRUNCATE` con `mes_app`, deadlock de último `SYSTEM_ADMIN` corregido, **242 pruebas unitarias**, **19 pruebas de integración PostgreSQL 17**, `typecheck`, `lint` y `build` aprobados. **Gate G5** cerrada formalmente; **E6** permanece sin iniciar.
 - **2026-12-18 — Cierre formal de E4 y aprobación humana de Gate G4 (`D1`–`D4`, `C-E4-01`..`C-E4-05`, Issue #15):** verificada la línea base (`238` pruebas en 10 archivos, `typecheck`, `lint` y `build` aprobados), el responsable humano aprobó formalmente las decisiones `D1` (`P-07`), `D2` (`P-08`), `D3` (estrategia transaccional) y `D4` (`P-10`), junto con las correcciones `C-E4-01` a `C-E4-05` (`scrypt` `N=2^16, r=8, p=2` con `maxmem` adecuado; política NIST `>= 15` y al menos `64` caracteres + rechazo de contraseñas comunes/comprometidas y mitigación temporal; `TransactionRunner` obligatorio en producción y *pass-through* solo como doble explícito de prueba; confirmación de intentos fallidos antes de devolver `INVALID_CREDENTIALS` y bloqueos `FOR UPDATE` simples para login/revocación, último administrador y bootstrap único; *fail-closed* estricto conservando `E3.6` sin afirmar persistencia con BD indisponible), cerrando formalmente **Gate G4**. Consolidado en `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` (v1.0) y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.6), registrando la ausencia de rotación/recuperación de contraseñas como limitación previa a uso productivo y programando para `E5` la verificación del costo de `scrypt` en el entorno objetivo.

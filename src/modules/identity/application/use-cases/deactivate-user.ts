@@ -10,6 +10,7 @@ import type { AuditWriter } from "../../ports/outbound/audit-writer";
 import type { Clock } from "../../ports/outbound/clock";
 import type { UserRepository } from "../../ports/outbound/repositories/user-repository";
 import type { SessionService } from "../../ports/outbound/session-service";
+import type { TransactionRunner } from "../../ports/outbound/transaction-runner";
 import { assertAuthorizedActor, type AuthenticatedActorContext } from "../context/authenticated-actor-context";
 import { toAdminUserDto, type AdminUserDto } from "../dto/admin-user.dto";
 import { IdentityApplicationError } from "../errors/identity-application-error";
@@ -23,6 +24,7 @@ export interface DeactivateUserDependencies {
   readonly sessionService: SessionService;
   readonly auditWriter: AuditWriter;
   readonly clock: Clock;
+  readonly transactionRunner: TransactionRunner;
 }
 
 export class DeactivateUser {
@@ -30,12 +32,14 @@ export class DeactivateUser {
   private readonly sessionService: SessionService;
   private readonly auditWriter: AuditWriter;
   private readonly clock: Clock;
+  private readonly transactionRunner: TransactionRunner;
 
   constructor(dependencies: DeactivateUserDependencies) {
     this.userRepository = dependencies.userRepository;
     this.sessionService = dependencies.sessionService;
     this.auditWriter = dependencies.auditWriter;
     this.clock = dependencies.clock;
+    this.transactionRunner = dependencies.transactionRunner;
   }
 
   async execute(actor: AuthenticatedActorContext, input: DeactivateUserInput): Promise<AdminUserDto> {
@@ -64,52 +68,67 @@ export class DeactivateUser {
       );
     }
 
-    const user = await this.userRepository.findById(input.userId);
-    if (user === null) {
-      throw new IdentityApplicationError("USER_NOT_FOUND", "Usuario no encontrado", "userId");
-    }
+    return this.transactionRunner.runInTransaction(async () => {
+      // Orden determinista de bloqueos (E4 D3): si la cuenta objetivo es SYSTEM_ADMIN activa,
+      // bloquear primero todas las cuentas administrativas activas en ORDER BY id para evitar deadlocks.
+      const preloadedUser = await this.userRepository.findById(input.userId);
+      if (preloadedUser === null) {
+        throw new IdentityApplicationError("USER_NOT_FOUND", "Usuario no encontrado", "userId");
+      }
 
-    if (user.id.trim() === verifiedActor.actorId) {
-      throw new IdentityApplicationError(
-        "SELF_DEACTIVATION",
-        "Un administrador no puede desactivar su propia cuenta",
-        "userId",
-      );
-    }
+      const activeAdmins =
+        preloadedUser.role === "SYSTEM_ADMIN" && preloadedUser.status === "ACTIVE"
+          ? await this.userRepository.countActiveByRoleForUpdate("SYSTEM_ADMIN")
+          : null;
 
-    const previousStatus = user.status;
-    if (previousStatus === "INACTIVE") {
-      return toAdminUserDto(user);
-    }
+      const user = await this.userRepository.findByIdForUpdate(input.userId);
+      if (user === null) {
+        throw new IdentityApplicationError("USER_NOT_FOUND", "Usuario no encontrado", "userId");
+      }
 
-    if (user.role === "SYSTEM_ADMIN") {
-      const activeAdmins = await this.userRepository.countActiveByRole("SYSTEM_ADMIN");
-      if (activeAdmins <= 1) {
+      if (user.id.trim() === verifiedActor.actorId) {
         throw new IdentityApplicationError(
-          "LAST_ACTIVE_ADMIN",
-          "No se puede desactivar la última cuenta SYSTEM_ADMIN activa",
+          "SELF_DEACTIVATION",
+          "Un administrador no puede desactivar su propia cuenta",
           "userId",
         );
       }
-    }
 
-    user.deactivate();
+      const previousStatus = user.status;
+      if (previousStatus === "INACTIVE") {
+        return toAdminUserDto(user);
+      }
 
-    await this.sessionService.revokeAllForUser(user.id);
-    await this.userRepository.save(user);
+      if (user.role === "SYSTEM_ADMIN") {
+        const currentActiveAdmins =
+          activeAdmins ?? (await this.userRepository.countActiveByRoleForUpdate("SYSTEM_ADMIN"));
+        if (currentActiveAdmins <= 1) {
+          throw new IdentityApplicationError(
+            "LAST_ACTIVE_ADMIN",
+            "No se puede desactivar la última cuenta SYSTEM_ADMIN activa",
+            "userId",
+          );
+        }
+      }
 
-    await this.auditWriter.write({
-      occurredAt: this.clock.now(),
-      actorId: verifiedActor.actorId,
-      actorRole: verifiedActor.actorRole,
-      category: "SECURITY_AND_ACCESS",
-      module: "identity",
-      action: "USER_DEACTIVATED",
-      targetId: user.id,
-      previousValue: Object.freeze({ status: previousStatus }),
-      newValue: Object.freeze({ status: user.status }),
+      user.deactivate();
+
+      await this.sessionService.revokeAllForUser(user.id);
+      await this.userRepository.save(user);
+
+      await this.auditWriter.write({
+        occurredAt: this.clock.now(),
+        actorId: verifiedActor.actorId,
+        actorRole: verifiedActor.actorRole,
+        category: "SECURITY_AND_ACCESS",
+        module: "identity",
+        action: "USER_DEACTIVATED",
+        targetId: user.id,
+        previousValue: Object.freeze({ status: previousStatus }),
+        newValue: Object.freeze({ status: user.status }),
+      });
+
+      return toAdminUserDto(user);
     });
-
-    return toAdminUserDto(user);
   }
 }

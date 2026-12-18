@@ -58,6 +58,7 @@ import { InMemoryCredentialService } from "../../identity/fakes/in-memory-creden
 import { InMemoryLockoutStateRepository } from "../../identity/fakes/in-memory-lockout-state-repository";
 import { InMemorySessionService } from "../../identity/fakes/in-memory-session-service";
 import { InMemoryUserRepository } from "../../identity/fakes/in-memory-user-repository";
+import { PassThroughTransactionRunner } from "../../identity/fakes/pass-through-transaction-runner";
 import { InMemorySecurityPolicyStore } from "../fakes/in-memory-security-policy-store";
 
 const T0 = new Date("2026-12-17T15:00:00.000Z");
@@ -85,6 +86,7 @@ function createIntegratedHarness(initialPolicy: LockoutPolicyConfig = DEFAULT_LO
   const sessionService = new InMemorySessionService();
   const identityAuditWriter = new InMemoryAuditWriter();
   const clock = new FixedClock(T0);
+  const transactionRunner = new PassThroughTransactionRunner();
 
   const policyStore = new InMemorySecurityPolicyStore(initialPolicy);
   const policyReaderAdapter = new ConfigurationSecurityPolicyReaderAdapter(policyStore);
@@ -104,6 +106,7 @@ function createIntegratedHarness(initialPolicy: LockoutPolicyConfig = DEFAULT_LO
     sessionService,
     auditWriter: identityAuditWriter,
     clock,
+    transactionRunner,
   });
 
   const logout = new Logout({
@@ -118,6 +121,7 @@ function createIntegratedHarness(initialPolicy: LockoutPolicyConfig = DEFAULT_LO
     sessionService,
     auditWriter: identityAuditWriter,
     clock,
+    transactionRunner,
   });
 
   const getSecurityPolicy = new GetSecurityPolicy({
@@ -1280,6 +1284,7 @@ describe("E3.6 — Colaboración funcional con Identity (Authorize + Login), P-0
       sessionService,
       auditWriter: identityAuditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     const isolatedForeignErr = await expectIdentityError(
       () =>
@@ -1303,6 +1308,7 @@ describe("E3.6 — Colaboración funcional con Identity (Authorize + Login), P-0
       sessionService,
       auditWriter: identityAuditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     await expectIdentityError(
       () =>

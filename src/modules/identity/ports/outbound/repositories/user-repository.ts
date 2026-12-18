@@ -26,9 +26,11 @@ export class DuplicateUserError extends Error {
 
 export interface UserRepository {
   findById(id: string): Promise<User | null>;
+  findByIdForUpdate(id: string): Promise<User | null>;
   findByLoginIdentifier(loginIdentifier: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   listAll(): Promise<readonly User[]>;
   countActiveByRole(role: RoleCode): Promise<number>;
+  countActiveByRoleForUpdate(role: RoleCode): Promise<number>;
   save(user: User): Promise<void>;
 }

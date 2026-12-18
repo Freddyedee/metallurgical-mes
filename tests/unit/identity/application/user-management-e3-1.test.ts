@@ -20,7 +20,9 @@ import type { AuditWriter } from "@/modules/identity/ports/outbound/audit-writer
 import type { UserRepository } from "@/modules/identity/ports/outbound/repositories/user-repository";
 import { FixedClock } from "../fakes/fixed-clock";
 import { InMemoryAuditWriter } from "../fakes/in-memory-audit-writer";
+import { InMemoryCredentialService } from "../fakes/in-memory-credential-service";
 import { InMemoryUserRepository } from "../fakes/in-memory-user-repository";
+import { PassThroughTransactionRunner } from "../fakes/pass-through-transaction-runner";
 
 const T0 = new Date("2026-12-16T12:00:00.000Z");
 
@@ -34,14 +36,18 @@ const NON_ADMIN_ROLES = ROLE_CODES.filter((role) => role !== "SYSTEM_ADMIN");
 
 function createHarness() {
   const userRepository = new InMemoryUserRepository();
+  const credentialService = new InMemoryCredentialService();
   const auditWriter = new InMemoryAuditWriter();
   const clock = new FixedClock(T0);
+  const transactionRunner = new PassThroughTransactionRunner();
 
   return {
     userRepository,
+    credentialService,
     auditWriter,
     clock,
-    createUser: new CreateUser({ userRepository, auditWriter, clock }),
+    transactionRunner,
+    createUser: new CreateUser({ userRepository, credentialService, auditWriter, clock, transactionRunner }),
     getUser: new GetUser({ userRepository, auditWriter, clock }),
     listUsers: new ListUsers({ userRepository, auditWriter, clock }),
   };
@@ -55,6 +61,7 @@ function validInput(overrides: Partial<CreateUserInput> = {}): CreateUserInput {
     firstName: "Juan",
     lastName: "Pérez",
     role: "WEIGHBRIDGE_OPERATOR",
+    initialPassword: "ClaveSegura-2026!Planta",
     ...overrides,
   };
 }
@@ -188,13 +195,21 @@ describe("E3.1 — CreateUser (RF-001 / CU-001)", () => {
       findByEmail: async () => null,
       listAll: () => baseRepo.listAll(),
       countActiveByRole: (role) => baseRepo.countActiveByRole(role),
+      findByIdForUpdate: (id) => baseRepo.findByIdForUpdate(id),
+      countActiveByRoleForUpdate: (role) => baseRepo.countActiveByRoleForUpdate(role),
       save: async (user) => {
         await baseRepo.save(user);
       },
     };
     baseRepo.seed(User.create(validInput()));
 
-    const createUser = new CreateUser({ userRepository: collidingRepo, auditWriter, clock });
+    const createUser = new CreateUser({
+      userRepository: collidingRepo,
+      credentialService: new InMemoryCredentialService(),
+      auditWriter,
+      clock,
+      transactionRunner: new PassThroughTransactionRunner(),
+    });
 
     await expectApplicationError(
       () => createUser.execute(ADMIN_ACTOR, validInput({ id: "user-002", email: "otro@planta.example" })),
@@ -243,8 +258,10 @@ describe("E3.1 — CreateUser (RF-001 / CU-001)", () => {
     };
     const createUser = new CreateUser({
       userRepository,
+      credentialService: new InMemoryCredentialService(),
       auditWriter: failingAuditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
 
     await expect(createUser.execute(ADMIN_ACTOR, validInput())).rejects.toBe(auditFailure);

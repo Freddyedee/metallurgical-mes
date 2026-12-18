@@ -34,6 +34,10 @@ export class InMemoryUserRepository implements UserRepository {
     return snapshot === undefined ? null : User.reconstitute(snapshot);
   }
 
+  async findByIdForUpdate(id: string): Promise<User | null> {
+    return this.findById(id);
+  }
+
   async findByLoginIdentifier(loginIdentifier: string): Promise<User | null> {
     const normalized = loginIdentifier.trim().toLowerCase();
     for (const snapshot of this.records.values()) {
@@ -66,6 +70,10 @@ export class InMemoryUserRepository implements UserRepository {
       }
     }
     return count;
+  }
+
+  async countActiveByRoleForUpdate(role: RoleCode): Promise<number> {
+    return this.countActiveByRole(role);
   }
 
   async save(user: User): Promise<void> {

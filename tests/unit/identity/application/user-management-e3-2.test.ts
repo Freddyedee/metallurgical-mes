@@ -24,6 +24,7 @@ import { FixedClock } from "../fakes/fixed-clock";
 import { InMemoryAuditWriter } from "../fakes/in-memory-audit-writer";
 import { InMemorySessionService } from "../fakes/in-memory-session-service";
 import { InMemoryUserRepository } from "../fakes/in-memory-user-repository";
+import { PassThroughTransactionRunner } from "../fakes/pass-through-transaction-runner";
 
 const T0 = new Date("2026-12-16T13:00:00.000Z");
 
@@ -54,15 +55,17 @@ function createHarness() {
   const sessionService = new InMemorySessionService();
   const auditWriter = new InMemoryAuditWriter();
   const clock = new FixedClock(T0);
+  const transactionRunner = new PassThroughTransactionRunner();
 
   return {
     userRepository,
     sessionService,
     auditWriter,
     clock,
-    updateUser: new UpdateUser({ userRepository, auditWriter, clock }),
-    changeUserRole: new ChangeUserRole({ userRepository, sessionService, auditWriter, clock }),
-    deactivateUser: new DeactivateUser({ userRepository, sessionService, auditWriter, clock }),
+    transactionRunner,
+    updateUser: new UpdateUser({ userRepository, auditWriter, clock, transactionRunner }),
+    changeUserRole: new ChangeUserRole({ userRepository, sessionService, auditWriter, clock, transactionRunner }),
+    deactivateUser: new DeactivateUser({ userRepository, sessionService, auditWriter, clock, transactionRunner }),
   };
 }
 
@@ -603,12 +606,14 @@ describe("E3.2 — Seguridad RBAC y fallos de dependencias (T-ID-11, T-ID-39)", 
       sessionService: failingSessionService,
       auditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     const deactivateUser = new DeactivateUser({
       userRepository,
       sessionService: failingSessionService,
       auditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
 
     await expect(
@@ -633,17 +638,20 @@ describe("E3.2 — Seguridad RBAC y fallos de dependencias (T-ID-11, T-ID-39)", 
     const persistenceFailure = new Error("Error de almacenamiento al guardar");
     const failingSaveRepo: UserRepository = {
       findById: (id) => userRepository.findById(id),
+      findByIdForUpdate: (id) => userRepository.findByIdForUpdate(id),
       findByLoginIdentifier: (loginIdentifier) => userRepository.findByLoginIdentifier(loginIdentifier),
       findByEmail: (email) => userRepository.findByEmail(email),
       listAll: () => userRepository.listAll(),
       countActiveByRole: (role) => userRepository.countActiveByRole(role),
+      countActiveByRoleForUpdate: (role) => userRepository.countActiveByRoleForUpdate(role),
       save: async () => {
         throw persistenceFailure;
       },
     };
 
-    const changeUserRole = new ChangeUserRole({ userRepository: failingSaveRepo, sessionService, auditWriter, clock });
-    const deactivateUser = new DeactivateUser({ userRepository: failingSaveRepo, sessionService, auditWriter, clock });
+    const tx = new PassThroughTransactionRunner();
+    const changeUserRole = new ChangeUserRole({ userRepository: failingSaveRepo, sessionService, auditWriter, clock, transactionRunner: tx });
+    const deactivateUser = new DeactivateUser({ userRepository: failingSaveRepo, sessionService, auditWriter, clock, transactionRunner: tx });
 
     await expect(
       changeUserRole.execute(ADMIN_ACTOR, { userId: "user-001", newRole: "PLANT_OPERATOR" }),
@@ -675,9 +683,10 @@ describe("E3.2 — Seguridad RBAC y fallos de dependencias (T-ID-11, T-ID-39)", 
       },
     };
 
-    const updateUser = new UpdateUser({ userRepository, auditWriter: failingAuditWriter, clock });
-    const changeUserRole = new ChangeUserRole({ userRepository, sessionService, auditWriter: failingAuditWriter, clock });
-    const deactivateUser = new DeactivateUser({ userRepository, sessionService, auditWriter: failingAuditWriter, clock });
+    const tx = new PassThroughTransactionRunner();
+    const updateUser = new UpdateUser({ userRepository, auditWriter: failingAuditWriter, clock, transactionRunner: tx });
+    const changeUserRole = new ChangeUserRole({ userRepository, sessionService, auditWriter: failingAuditWriter, clock, transactionRunner: tx });
+    const deactivateUser = new DeactivateUser({ userRepository, sessionService, auditWriter: failingAuditWriter, clock, transactionRunner: tx });
 
     await expect(
       updateUser.execute(ADMIN_ACTOR, {

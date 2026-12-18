@@ -1,0 +1,136 @@
+// Prisma schema — Módulo de Identidad y Control de Acceso (M0.1, E5)
+// Propiedad lógica delimitada conforme a DA-003, DA-004, DA-008 y DA-009.
+// Tres esquemas lógicos en una única base de datos PostgreSQL 17:
+//   - identity: roles, users, user_credentials, user_lockout_states, user_sessions
+//   - configuration: security_policy
+//   - audit: audit_log
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["identity", "configuration", "audit"]
+}
+
+// ---------------------------------------------------------------------------
+// Esquema: identity
+// ---------------------------------------------------------------------------
+
+model Role {
+  code           String @id @db.VarChar(64)
+  name           String @db.VarChar(128)
+  authorityLevel Int    @map("authority_level") @db.SmallInt
+
+  users User[]
+
+  @@map("roles")
+  @@schema("identity")
+}
+
+model User {
+  id              String   @id @db.VarChar(128)
+  loginIdentifier String   @unique @map("login_identifier") @db.VarChar(128)
+  email           String   @unique @db.VarChar(255)
+  firstName       String   @map("first_name") @db.VarChar(128)
+  lastName        String   @map("last_name") @db.VarChar(128)
+  roleCode        String   @map("role_code") @db.VarChar(64)
+  status          String   @db.VarChar(16)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  role         Role              @relation(fields: [roleCode], references: [code], onDelete: Restrict, onUpdate: Restrict)
+  credential   UserCredential?
+  lockoutState UserLockoutState?
+  sessions     UserSession[]
+
+  @@index([roleCode, status], map: "idx_users_role_status")
+  @@map("users")
+  @@schema("identity")
+}
+
+model UserCredential {
+  userId       String   @id @map("user_id") @db.VarChar(128)
+  algorithm    String   @default("scrypt") @db.VarChar(32)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  passwordSalt String   @map("password_salt") @db.VarChar(128)
+  scryptN      Int      @map("scrypt_n")
+  scryptR      Int      @map("scrypt_r")
+  scryptP      Int      @map("scrypt_p")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("user_credentials")
+  @@schema("identity")
+}
+
+model UserLockoutState {
+  userId         String    @id @map("user_id") @db.VarChar(128)
+  failedAttempts Int       @default(0) @map("failed_attempts")
+  lockedUntil    DateTime? @map("locked_until") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("user_lockout_states")
+  @@schema("identity")
+}
+
+model UserSession {
+  id        String    @id @db.VarChar(128)
+  userId    String    @map("user_id") @db.VarChar(128)
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  issuedAt  DateTime  @map("issued_at") @db.Timestamptz(3)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, revokedAt, expiresAt], map: "idx_user_sessions_user_active")
+  @@map("user_sessions")
+  @@schema("identity")
+}
+
+// ---------------------------------------------------------------------------
+// Esquema: configuration
+// ---------------------------------------------------------------------------
+
+model SecurityPolicy {
+  id                     String   @id @default("security.lockout_policy") @db.VarChar(64)
+  maxFailedAttempts      Int      @map("max_failed_attempts")
+  lockoutDurationMinutes Int      @map("lockout_duration_minutes")
+  revision               Int      @default(1)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("security_policy")
+  @@schema("configuration")
+}
+
+// ---------------------------------------------------------------------------
+// Esquema: audit (append-only; UPDATE y DELETE bloqueados por privilegios y trigger)
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id               String   @id @db.VarChar(128)
+  occurredAt       DateTime @map("occurred_at") @db.Timestamptz(3)
+  actorId          String?  @map("actor_id") @db.VarChar(128)
+  actorRole        String?  @map("actor_role") @db.VarChar(64)
+  category         String   @db.VarChar(64)
+  module           String   @db.VarChar(64)
+  action           String   @db.VarChar(64)
+  targetId         String?  @map("target_id") @db.VarChar(128)
+  previousValue    Json?    @map("previous_value") @db.JsonB
+  newValue         Json?    @map("new_value") @db.JsonB
+  reason           String?  @db.Text
+  authorizationRef String?  @map("authorization_ref") @db.VarChar(128)
+
+  @@index([occurredAt], map: "idx_audit_log_occurred_at")
+  @@index([module, action], map: "idx_audit_log_module_action")
+  @@index([targetId], map: "idx_audit_log_target_id")
+  @@map("audit_log")
+  @@schema("audit")
+}

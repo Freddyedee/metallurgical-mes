@@ -36,6 +36,7 @@ import { InMemoryLockoutStateRepository } from "../fakes/in-memory-lockout-state
 import { InMemorySecurityPolicyReader } from "../fakes/in-memory-security-policy-reader";
 import { InMemorySessionService } from "../fakes/in-memory-session-service";
 import { InMemoryUserRepository } from "../fakes/in-memory-user-repository";
+import { PassThroughTransactionRunner } from "../fakes/pass-through-transaction-runner";
 
 const T0 = new Date("2026-12-16T20:00:00.000Z");
 
@@ -70,6 +71,7 @@ function createHarness() {
   const sessionService = new InMemorySessionService();
   const auditWriter = new InMemoryAuditWriter();
   const clock = new FixedClock(T0);
+  const transactionRunner = new PassThroughTransactionRunner();
 
   const authorize = new Authorize({ sessionService, userRepository, auditWriter, clock });
   const authorizationService: AuthorizationService = authorize;
@@ -82,6 +84,7 @@ function createHarness() {
     sessionService,
     auditWriter,
     clock,
+    transactionRunner,
     authorize,
     authorizationService,
     login: new Login({
@@ -92,11 +95,12 @@ function createHarness() {
       sessionService,
       auditWriter,
       clock,
+      transactionRunner,
     }),
     logout: new Logout({ sessionService, userRepository, auditWriter, clock }),
-    revokeUserSessions: new RevokeUserSessions({ userRepository, sessionService, auditWriter, clock }),
-    changeUserRole: new ChangeUserRole({ userRepository, sessionService, auditWriter, clock }),
-    deactivateUser: new DeactivateUser({ userRepository, sessionService, auditWriter, clock }),
+    revokeUserSessions: new RevokeUserSessions({ userRepository, sessionService, auditWriter, clock, transactionRunner }),
+    changeUserRole: new ChangeUserRole({ userRepository, sessionService, auditWriter, clock, transactionRunner }),
+    deactivateUser: new DeactivateUser({ userRepository, sessionService, auditWriter, clock, transactionRunner }),
   };
 }
 
@@ -404,7 +408,19 @@ describe("E3.5 — RevokeUserSessions: revocación administrativa y prohibición
       await authorize.execute({ sessionId: otherSession.sessionId, permission: "session.logout" }),
     ).toEqual({ actorId: "u-other", actorRole: "LAB_CHEMIST" });
 
-    expect(auditWriter.events).toEqual([]);
+    expect(auditWriter.events).toEqual([
+      {
+        occurredAt: T0,
+        actorId: ADMIN_ACTOR.actorId,
+        actorRole: "SYSTEM_ADMIN",
+        category: "SECURITY_AND_ACCESS",
+        module: "identity",
+        action: "USER_SESSIONS_REVOKED",
+        targetId: "u-target",
+        previousValue: null,
+        newValue: { sessionsRevoked: true },
+      },
+    ]);
   });
 
   it("rechaza la auto-revocación con SELF_SESSION_REVOCATION sin registrar ACCESS_DENIED ni tocar las sesiones del administrador", async () => {
@@ -640,12 +656,16 @@ describe("E3.5 — Propagación de errores de dependencias y ausencia de secreto
       sessionService: failingSessionService,
       auditWriter,
       clock,
+      transactionRunner: new PassThroughTransactionRunner(),
     });
     await expect(revokeWithFailingSession.execute(ADMIN_ACTOR, { userId: "u-1" })).rejects.toBe(sessionError);
 
     const repoError = new Error("UserRepository caído");
     const failingUserRepo: UserRepository = {
       findById: async () => {
+        throw repoError;
+      },
+      findByIdForUpdate: async () => {
         throw repoError;
       },
       findByLoginIdentifier: async () => {
@@ -658,6 +678,9 @@ describe("E3.5 — Propagación de errores de dependencias y ausencia de secreto
         throw repoError;
       },
       countActiveByRole: async () => {
+        throw repoError;
+      },
+      countActiveByRoleForUpdate: async () => {
         throw repoError;
       },
       save: async () => {
