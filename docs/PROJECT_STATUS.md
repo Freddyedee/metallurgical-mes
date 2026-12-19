@@ -4,12 +4,14 @@
 
 - Proyecto: MES para plantas concentradoras de minerales.
 - Módulo seleccionado: Identidad y Control de Acceso.
-- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.6).
+- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.7).
 - Diseño de acceso y seguridad E2: `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3, aprobado en E2-A).
 - Decisiones técnicas y transaccionales E4: `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` (v1.0, `D1`–`D4` y `C-E4-01`..`C-E4-05` aprobadas formalmente; `Gate G4` cerrada).
+- Decisiones técnicas e integración web E6: `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md` (v1.1, `E6-D01`–`E6-D56` implementadas y verificadas; `P-11` resuelta; `Gate G6` cerrada formalmente).
 - Registro de decisiones arquitectónicas: `docs/architecture/DECISIONS.md`.
 - Decisiones arquitectónicas aprobadas: DA-001 a DA-009 (incluye reconciliación de DA-006 y formalización de DA-009 en E5).
 - P-09: resuelta con Prisma ORM (`6.19.3`) y Prisma Migrate sobre PostgreSQL 17.
+- P-11: resuelta con Next.js App Router (Server Components + Server Actions), Composition Root modular server-only, cookie `HttpOnly` `mes_session`, `GetOwnProfile` y Playwright (Chromium).
 
 ### Estado real de requisitos (distinción diseño / implementado / verificado)
 
@@ -35,17 +37,19 @@
 
   - **E4 — Decisiones técnicas (Issue #15, completada y aprobada; `Gate G4` cerrada formalmente):** decisiones `D1`–`D4` y correcciones `C-E4-01`..`C-E4-05` aprobadas por el responsable humano: autenticación propia sobre PostgreSQL único (`DA-003`) con `node:crypto` `scrypt` (`N=2^16, r=8, p=2` y `maxmem` adecuado conforme a OWASP), política de contraseñas NIST (`>= 15` y al menos `64` caracteres, rechazo de contraseñas comunes/comprometidas), mitigación temporal y provisión inicial (`CreateUser` + bootstrap CLI de ejecución única) (`P-07`); sesiones persistentes de 8 h almacenando `SHA-256(sessionId)` con revocación inmediata en servidor (`P-08`); `TransactionRunner` obligatorio en producción (*pass-through* exclusivo para dobles explícitos de prueba), confirmación de intentos fallidos antes de devolver `INVALID_CREDENTIALS` y bloqueos `SELECT ... FOR UPDATE` simples para concurrencia `Login`/revocación, protección del último administrador y bootstrap (`D3`); y resolución integral de `P-10` (`USER_SESSIONS_REVOKED` incluido, `LOGIN_SUCCEEDED`/`LOGOUT_SUCCEEDED`/lecturas exitosas excluidos, `USER_ACTIVATED` diferido con `P-04 D`, *fail-closed* estricto sin afirmar persistencia cuando PostgreSQL está indisponible y preservación íntegra de `E3.6`). Limitación registrada previa a uso productivo: ausencia de rotación y recuperación de contraseñas en `M0.1`.
 
-- **Pendientes de etapas posteriores (`E5`–`E7`, plan simplificado v0.6):**
+  - **E5 — Persistencia real (Issue #16, completada y aprobada; `Gate G5` cerrada formalmente):** formalización de `DA-009`, resolución de `P-09` con Prisma `6.19.3` y PostgreSQL 17 (entornos dev `:5432` y test `:5433` aislados), migración inicial `20261218180000_init_identity_configuration_audit`, adaptadores reales, bootstrap CLI único y pruebas de integración/concurrencia/privilegios.
 
-  - **E5 — Persistencia real (Issue #16, objetivo orientativo: 1–2 días):** formalización de `DA-009` antes de autorizar migraciones, resolución de `P-09`, persistencia PostgreSQL derivada de los contratos existentes y de `D1`–`D4`, adaptadores reales, verificación del costo de hashing `scrypt` en el entorno objetivo, verificación de unicidad/protección del último administrador/concurrencia/atomicidad/revocación/auditoría y reutilización de pruebas contractuales.
-  - **E6 — Integración e interfaz funcional (Issue #17, objetivo orientativo: 1–2 días):** resolución de `P-11`, integración con Next.js, inicio y cierre de sesión, administración de usuarios, configuración básica de seguridad y autorización efectiva en servidor (sin dashboards industriales ni funcionalidades ajenas a `M0.1`).
+  - **E6 — Adaptadores de entrada e interfaz funcional (Issue #17, completada y aprobada; `Gate G6` cerrada formalmente):** resolución de `P-11` conforme a `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md` (`E6-D01`–`E6-D56`), Composition Root server-only modular (`src/infrastructure/composition/`), ampliación aprobada `GetOwnProfile`, transporte de sesión mediante cookie `HttpOnly` `mes_session`, 7 rutas funcionales en Next.js App Router con Server Components y Server Actions explícitas, protección de rutas y acciones en servidor, 264 pruebas unitarias, 19 de integración, 6 E2E (Playwright Chromium), validación funcional humana y comprobación final READ-ONLY en `metallurgical_mes_dev`.
+
+- **Pendientes de etapas posteriores (`E7`, plan simplificado v0.7):**
+
   - **E7 — Verificación y cierre (Issue #18, objetivo orientativo: medio día):** demostración funcional de principio a fin, ejecución de pruebas y comprobaciones técnicas pertinentes, reevaluación de `P-04 D`, reconciliación de `P-12` y alcance real de requisitos, registro de limitaciones, integración y aprobación humana de `G7`.
   - *Nota:* los tiempos objetivo son estimaciones orientativas, no criterios que permitan omitir requisitos críticos.
-- **Alcance parcial actual de requisitos:** `RF-001`, `RF-002`, `RF-006` y `RF-007` tienen alcance parcial (verificado en dominio y aplicación con dobles en memoria; persistencia real, autenticación real e interfaz Next.js **no** están implementadas). Ningún requisito ni `M0.3` está completado a nivel de sistema.
+- **Alcance parcial actual de requisitos:** `RF-001`, `RF-002` y los cortes mínimos de `RF-006` (política conjunta de bloqueo) y `RF-007` (escritura *append-only* de eventos obligatorios) están implementados y verificados verticalmente hasta la interfaz web sobre PostgreSQL 17 en `E6`. No se declara `M0.1` terminado ni el sistema apto para producción hasta el cierre de `E7` (`Gate G7`); permanecen diferidos `P-04 D` (reactivación), rotación/recuperación de contraseñas, consulta/exportación global `CU-007`, parámetros no-seguridad de `RF-006`, `M0.2`/`M0.3` completos y módulos industriales `S1`–`S4`.
 
 ## Etapa actual
 
-**E5 (`Issue #16`) completada y `Gate G5` cerrada formalmente por el responsable humano (2026-12-18).** `DA-009` formalizada y `P-09` resuelta con Prisma `6.19.3` / `@prisma/client` `6.19.3` y PostgreSQL 17 en Docker Desktop. **E6 (`Issue #17`)** permanece sin iniciar.
+**E6 (`Issue #17`) completada y `Gate G6` cerrada formalmente por el responsable humano (2026-12-19).** `P-11` resuelta conforme a `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md`. **E7 (`Issue #18`)** permanece sin iniciar a la espera de autorización humana.
 
 - **E0 (Validación de la línea base técnica):** completada.
 - **Gate G0:** aprobada por el responsable humano.
@@ -65,6 +69,8 @@
 - **Gate G4:** cerrada formalmente por el responsable humano (2026-12-18), cerrando `P-07`, `P-08` y `P-10`.
 - **E5 (Persistencia real y migraciones — Issue #16):** implementada y verificada localmente contra PostgreSQL 17 en Docker Desktop (dev `:5432` y test `:5433` separados con volúmenes persistentes).
 - **Gate G5:** cerrada formalmente por el responsable humano (2026-12-18), verificando persistencia tras reinicio de `metallurgical-mes-pg-test`, reejecución idempotente de `prisma migrate deploy`, rechazo de duplicados, concurrencia `Login` vs `RevokeUserSessions`, imposibilidad de `TRUNCATE` con `mes_app`, y ausencia de credenciales activas en archivos versionables (`.env.example` versionado y `.env` ignorado).
+- **E6 (Adaptadores de entrada e interfaz funcional — Issue #17):** implementada y verificada en Next.js App Router con Composition Root modular, `GetOwnProfile`, 7 rutas funcionales, pruebas unitarias/integración/E2E (Playwright Chromium), validación funcional humana y comprobación final READ-ONLY en PostgreSQL (`metallurgical_mes_dev`).
+- **Gate G6:** cerrada formalmente por el responsable humano (2026-12-19), formalizando la resolución de `P-11` (`docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md` v1.1) sin discrepancias técnicas.
 
 ## Estado de preparación
 
@@ -75,6 +81,27 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 - `src/modules/identity/domain/role.ts`: catálogo cerrado de ocho roles oficiales (`ROLE_CODES` congelado), tipo `RoleCode` y validación en tiempo de ejecución `isRoleCode()`.
 - `src/modules/identity/domain/user.ts`: entidad `User` (`create`, `updateProfile`, `changeRole`, `deactivate`, `reconstitute`), catálogo `USER_STATUSES` congelado, tipo `UserStatus` y errores `UserDomainError`.
 - `tests/unit/identity/user.test.ts`: pruebas unitarias del contrato de dominio v1.1 e inmutabilidad de catálogos.
+
+### Entregables de E6 (aprobados; Gate G6 cerrada)
+
+- Especificación y trazabilidad: `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md` (`E6-D01`–`E6-D56`, resolución de `P-11`).
+- Núcleo (única ampliación aprobada): `src/modules/identity/application/dto/own-profile.dto.ts`, `src/modules/identity/application/use-cases/get-own-profile.ts` y `ROLE_LABELS` / `getRoleName()` en `src/modules/identity/domain/role.ts`.
+- Composition Root server-only: `src/infrastructure/composition/` (`audit.ts`, `configuration.ts`, `identity.ts`), con inyección explícita por constructor y reutilización del `PrismaClient` y `TransactionRunner` de E5.
+- Frontera web y transporte seguro: `src/app/_shared/action-result.ts`, `src/app/_server/` (`session.ts` con cookie `HttpOnly` `mes_session`, `authorization.ts`, `action-error-mapper.ts`).
+- Rutas, pantallas y acciones explícitas (7 rutas): `/login` (`loginAction`), `/` (inicio autenticado con navegación declarativa por permisos), `/profile` (perfil propio de solo lectura), `/admin/users`, `/admin/users/new` (`createUserAction`), `/admin/users/[id]` (`updateUserAction`, `changeUserRoleAction`, `deactivateUserAction`, `unlockUserAction`, `revokeUserSessionsAction`), `/admin/security` (`updateSecurityPolicyAction`), más `logoutAction` en el layout autenticado `(authenticated)/layout.tsx`.
+- Componentes compartidos con consumidores reales: `src/components/ui/` (`alert.tsx`, `button.tsx`, `confirm-dialog.tsx`, `form-field.tsx`, `input.tsx`, `select.tsx`, `textarea.tsx`) y `src/components/layout/` (`app-header.tsx`, `app-sidebar.tsx`, `app-shell.tsx`, `navigation.ts`, `access-denied-panel.tsx`, `service-unavailable-panel.tsx`).
+- Pruebas E6: `tests/unit/identity/application/get-own-profile.test.ts`, `tests/unit/web/` (`session.test.ts`, `authorization.test.ts`, `action-error-mapper.test.ts`), `playwright.config.ts` (aislado contra `metallurgical_mes_test` vía `postgres-test-guard.ts`) y `tests/e2e/` (`authentication.spec.ts`, `user-management.spec.ts`, `access-control.spec.ts`, `security-policy.spec.ts`, `helpers/e2e-db.ts`).
+
+### Resultados reales de E6 (2026-12-19)
+
+- Pruebas unitarias (`npm run test:unit`): **264 pruebas aprobadas en 15 archivos** (242 existentes + 22 de `GetOwnProfile` y helpers web).
+- Pruebas de integración PostgreSQL 17 (`npm run test:integration`): **19 pruebas aprobadas en 2 archivos** contra `metallurgical_mes_test` (`127.0.0.1:5433`).
+- Pruebas E2E (`npm run test:e2e`, Playwright Chromium): **6 pruebas aprobadas en 4 archivos** contra `metallurgical_mes_test` cubriendo los escenarios `T-E6-01` a `T-E6-10` (incluyendo invocación directa de Server Action protegida sin pasar por la UI y aislamiento de contextos).
+- Typecheck (`npm run typecheck`): aprobado (código de salida 0).
+- Lint (`npm run lint`): aprobado (código de salida 0).
+- Build (`npm run build`): aprobado (compilación exitosa).
+- Validación funcional humana en interfaz (`metallurgical_mes_dev`): comprobados satisfactoriamente autenticación y cierre voluntario de sesión, registro administrativo de trabajadores, consulta y actualización de datos personales, cambio de roles, protección de rutas administrativas, revocación de sesiones, desactivación de usuarios, bloqueo y desbloqueo de cuentas, y modificación de la política de seguridad.
+- Comprobación final READ-ONLY en PostgreSQL (`metallurgical_mes_dev`, `default_transaction_read_only = on`): confirmada la consistencia entre interfaz, persistencia y auditoría (8 roles oficiales, 4 cuentas activas/inactivas con credenciales `scrypt` `N=65536/r=8/p=2`, 12 sesiones con hash SHA-256 y TTL fijo de 8 h con revocación atómica en logout/revocación administrativa/cambio de rol/desactivación, política `5/15/rev 3`, 41 eventos obligatorios en los 10 tipos del catálogo cerrado, trigger `audit_log_immutable_trigger` habilitado y 0 fugas de secretos).
 
 ### Entregables de E5 (aprobados; Gate G5 cerrada)
 
@@ -236,23 +263,22 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 ## Siguiente tarea autorizada
 
-Preparación y revisión humana de la propuesta técnica consolidada de **E5** (`Issue #16`: formalización de `DA-009`, resolución de `P-09`, entorno PostgreSQL de desarrollo, esquema mínimo de persistencia, migraciones, adaptadores y pruebas críticas).
-
-No modificar `User` v1.1 (`activate()` diferido según P-04 D), no formalizar `DA-009` en `DECISIONS.md` sin aprobación explícita de la propuesta de `E5`, ni ejecutar migraciones o modificar código productivo antes de dicha aprobación.
+Esperar autorización humana explícita para iniciar **E7 — Verificación integral y cierre (`Issue #18`)**: demostración funcional de principio a fin, ejecución de comprobaciones técnicas pertinentes, reevaluación de `P-04 D`, reconciliación de `P-12` y del alcance real de requisitos, registro formal de limitaciones y revisión de **Gate G7**.
 
 ## Restricciones temporales
 
-Hasta la aprobación humana de la propuesta técnica de `E5` (incluyendo `DA-009` y `P-09`) se mantienen prohibidos:
+Hasta la autorización humana expresa de **E7** se mantienen prohibidos:
 
-- Migraciones y DDL.
-- Tablas de PostgreSQL y adaptadores reales de persistencia.
-- Modificación de código productivo de aplicación, puertos o adaptadores.
-- Interfaces gráficas y endpoints (E6).
-- Funcionalidades ajenas al alcance autorizado (`RF-003`–`RF-005`, `RF-006` completo, `RF-007` global, rotación/recuperación de contraseñas y `P-04 D`).
+- Iniciar tareas de implementación o cierre de `E7`.
+- Declarar `M0.1` terminado o el sistema apto para producción.
+- Modificar la arquitectura aprobada (`DA-001`–`DA-009`), contratos vigentes o migraciones aplicadas.
+- Incorporar nuevas funcionalidades o reactivar cuentas (`P-04 D` diferida hasta reevaluación en `E7`).
+- Modificar datos persistentes de desarrollo en `metallurgical_mes_dev`.
+- Implementar capacidades fuera de alcance (`RF-003`–`RF-005`, `RF-006` completo, `CU-007` global, rotación/recuperación de contraseñas, módulos industriales `S1`–`S4`).
 
 ## Siguiente objetivo
 
-Obtener aprobación humana sobre la propuesta técnica integral de **E5** (`DA-009`, `P-09`, esquema, migraciones y adaptadores PostgreSQL) para iniciar su construcción controlada.
+Obtener autorización humana para iniciar **E7 (`Issue #18`)** y preparar la verificación integral de cierre de `M0.1` (`Gate G7`).
 
 ## Historial de avances
 
@@ -268,3 +294,4 @@ Obtener aprobación humana sobre la propuesta técnica integral de **E5** (`DA-0
 - **2026-12-17 — Cierre formal de Gate G3 y ratificación de decisiones (`P-04 D`, `P-10`, `P-12`):** el responsable humano aprobó formalmente el cierre de **E3** y **Gate G3** sobre la línea base `12f8d0a` (**117 pruebas de E3**, **238 pruebas acumuladas en 10 archivos**), ratificando: (a) `P-04 D` mantenida diferida (`User` v1.1 sin `activate()`, reevaluar antes del cierre de `M0.1`); (b) `P-10` trasladada formalmente a `E4` como condición obligatoria para cerrar `G4` (conservando `D4`/`D5` de `E3.6`); y (c) `P-12` con `DA-009` pendiente de formalización hasta `E4`/`E5`, manteniendo el alcance parcial de `RF-001`, `RF-002`, `RF-006` y `RF-007`. **E4** permanece en `Backlog` sin iniciar.
 - **2026-12-18 — Cierre formal de E5 y aprobación humana de Gate G5 (Issue #16, `DA-009`, `P-09`):** formalizada `DA-009` y resuelta `P-09` con Prisma `6.19.3` y PostgreSQL 17 en Docker Desktop (entornos dev `:5432` y test `:5433` separados con volúmenes persistentes). Aplicada la migración inicial `20261218180000_init_identity_configuration_audit` con los esquemas `identity`, `configuration` y `audit`, separación `mes_migrator` vs `mes_app`, trigger append-only en `audit.audit_log`, semilla de 8 roles y política `5/15/rev 1`. Eliminados fallbacks de credenciales en `docker-compose.yml`, `.env.example` y `postgres-test-guard.ts` (`.env.example` versionable, `.env` ignorado). Verificadas persistencia tras reinicio de contenedor, reejecución idempotente de migraciones, rechazo de duplicados, concurrencia `Login` vs `RevokeUserSessions`, bloqueo de `TRUNCATE` con `mes_app`, deadlock de último `SYSTEM_ADMIN` corregido, **242 pruebas unitarias**, **19 pruebas de integración PostgreSQL 17**, `typecheck`, `lint` y `build` aprobados. **Gate G5** cerrada formalmente; **E6** permanece sin iniciar.
 - **2026-12-18 — Cierre formal de E4 y aprobación humana de Gate G4 (`D1`–`D4`, `C-E4-01`..`C-E4-05`, Issue #15):** verificada la línea base (`238` pruebas en 10 archivos, `typecheck`, `lint` y `build` aprobados), el responsable humano aprobó formalmente las decisiones `D1` (`P-07`), `D2` (`P-08`), `D3` (estrategia transaccional) y `D4` (`P-10`), junto con las correcciones `C-E4-01` a `C-E4-05` (`scrypt` `N=2^16, r=8, p=2` con `maxmem` adecuado; política NIST `>= 15` y al menos `64` caracteres + rechazo de contraseñas comunes/comprometidas y mitigación temporal; `TransactionRunner` obligatorio en producción y *pass-through* solo como doble explícito de prueba; confirmación de intentos fallidos antes de devolver `INVALID_CREDENTIALS` y bloqueos `FOR UPDATE` simples para login/revocación, último administrador y bootstrap único; *fail-closed* estricto conservando `E3.6` sin afirmar persistencia con BD indisponible), cerrando formalmente **Gate G4**. Consolidado en `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` (v1.0) y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.6), registrando la ausencia de rotación/recuperación de contraseñas como limitación previa a uso productivo y programando para `E5` la verificación del costo de `scrypt` en el entorno objetivo.
+- **2026-12-19 — Cierre formal de E6 y aprobación humana de Gate G6 (Issue #17, `P-11`):** implementados los adaptadores web en Next.js App Router (Server Components, Server Actions explícitas, Composition Root modular server-only, transporte por cookie `HttpOnly` `mes_session`, ampliación `GetOwnProfile`, 7 rutas funcionales y componentes compartidos) conforme a `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md` (`E6-D01`–`E6-D56`), formalizando la resolución de `P-11`. Verificados **264 pruebas unitarias** (15 archivos), **19 pruebas de integración PostgreSQL 17** (2 archivos), **6 pruebas E2E Playwright Chromium** (4 archivos, escenarios `T-E6-01`..`T-E6-10`), `typecheck`, `lint`, `build`, validación funcional humana en interfaz y comprobación final READ-ONLY en `metallurgical_mes_dev` (consistencia de usuarios, roles, sesiones/revocaciones, política de seguridad y 41 eventos obligatorios de auditoría sin fugas de secretos). **Gate G6** cerrada formalmente; **E7** (`Issue #18`) queda pendiente de autorización humana.

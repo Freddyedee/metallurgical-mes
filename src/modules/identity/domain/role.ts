@@ -22,6 +22,25 @@ export const ROLE_CODES = Object.freeze([
 export type RoleCode = (typeof ROLE_CODES)[number];
 
 /**
+ * Denominación oficial en español de los ocho roles del catálogo cerrado (DA-008).
+ * Coincide exactamente con la semilla persistida en `identity.roles`.
+ */
+export const ROLE_LABELS: Readonly<Record<RoleCode, string>> = Object.freeze({
+  SYSTEM_ADMIN: "Administrador del Sistema",
+  OPERATIONS_MANAGER: "Gerente de Operaciones",
+  METALLURGIST: "Ingeniero Metalurgista",
+  COMMERCIAL_OFFICER: "Responsable Comercial",
+  LAB_CHEMIST: "Químico/Laboratorio",
+  QUALITY_ANALYST: "Analista de Calidad",
+  WEIGHBRIDGE_OPERATOR: "Operador de Báscula",
+  PLANT_OPERATOR: "Operador de Planta",
+});
+
+export function getRoleName(role: RoleCode): string {
+  return ROLE_LABELS[role];
+}
+
+/**
  * Validación en tiempo de ejecución de un código de rol oficial.
  * Los tipos de TypeScript no protegen las entradas no confiables.
  */
