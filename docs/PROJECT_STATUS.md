@@ -4,7 +4,7 @@
 
 - Proyecto: MES para plantas concentradoras de minerales.
 - Módulo seleccionado: Identidad y Control de Acceso.
-- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.7).
+- Plan técnico: `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.8 — cierre formal de `Gate G7` y `M0.1`).
 - Diseño de acceso y seguridad E2: `docs/architecture/IDENTITY_ACCESS_DESIGN.md` (v0.3, aprobado en E2-A).
 - Decisiones técnicas y transaccionales E4: `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` (v1.0, `D1`–`D4` y `C-E4-01`..`C-E4-05` aprobadas formalmente; `Gate G4` cerrada).
 - Decisiones técnicas e integración web E6: `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md` (v1.1, `E6-D01`–`E6-D56` implementadas y verificadas; `P-11` resuelta; `Gate G6` cerrada formalmente).
@@ -41,15 +41,20 @@
 
   - **E6 — Adaptadores de entrada e interfaz funcional (Issue #17, completada y aprobada; `Gate G6` cerrada formalmente):** resolución de `P-11` conforme a `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md` (`E6-D01`–`E6-D56`), Composition Root server-only modular (`src/infrastructure/composition/`), ampliación aprobada `GetOwnProfile`, transporte de sesión mediante cookie `HttpOnly` `mes_session`, 7 rutas funcionales en Next.js App Router con Server Components y Server Actions explícitas, protección de rutas y acciones en servidor, 264 pruebas unitarias, 19 de integración, 6 E2E (Playwright Chromium), validación funcional humana y comprobación final READ-ONLY en `metallurgical_mes_dev`.
 
-- **Pendientes de etapas posteriores (`E7`, plan simplificado v0.7):**
+- **Cierre formal de `M0.1` (`E7`, plan simplificado v0.8):**
 
-  - **E7 — Verificación y cierre (Issue #18, objetivo orientativo: medio día):** demostración funcional de principio a fin, ejecución de pruebas y comprobaciones técnicas pertinentes, reevaluación de `P-04 D`, reconciliación de `P-12` y alcance real de requisitos, registro de limitaciones, integración y aprobación humana de `G7`.
+  - **E7 — Verificación integral, reconciliación y cierre (`Issue #18`, completada y aprobada; `Gate G7` cerrada formalmente):** reconciliación documental, matriz de trazabilidad de `RF-001`, `RF-002`, `RF-006` y `RF-007` (conservando explícitamente su cobertura parcial), consolidación de evidencias `E0`–`E6` sobre la línea base `9fc0903ffaa87550255c64ff13e5087108937ac7`, ratificación formal del diferimiento de `P-04 D`, reconciliación de `P-12` (manteniendo pendiente la decisión de prioridad global posterior a `M0.1` y conservando la recomendación del ensayo técnico sobre `S3` como alternativa a evaluar durante el análisis arquitectónico global, sin convertirla en prioridad aprobada) y registro formal de limitaciones. **`Gate G7` y `M0.1` (`Issue #4`) cerrados formalmente por el responsable humano (2026-12-19).**
   - *Nota:* los tiempos objetivo son estimaciones orientativas, no criterios que permitan omitir requisitos críticos.
-- **Alcance parcial actual de requisitos:** `RF-001`, `RF-002` y los cortes mínimos de `RF-006` (política conjunta de bloqueo) y `RF-007` (escritura *append-only* de eventos obligatorios) están implementados y verificados verticalmente hasta la interfaz web sobre PostgreSQL 17 en `E6`. No se declara `M0.1` terminado ni el sistema apto para producción hasta el cierre de `E7` (`Gate G7`); permanecen diferidos `P-04 D` (reactivación), rotación/recuperación de contraseñas, consulta/exportación global `CU-007`, parámetros no-seguridad de `RF-006`, `M0.2`/`M0.3` completos y módulos industriales `S1`–`S4`.
+- **Alcance real y parcial de requisitos al cierre formal de `M0.1`:**
+  - `RF-001 / CU-001`: **parcial** (núcleo administrativo de `M0.1` implementado, probado y validado funcionalmente; sin reactivación `P-04 D`, edición de `loginIdentifier`, rotación/recuperación de contraseñas ni contraste frente a operaciones reales de `M0.2`/`S1`–`S4`).
+  - `RF-002 / CU-002`: **parcial** (mecanismo transversal de autenticación, sesiones, bloqueo/desbloqueo y autorización RBAC en servidor implementado, probado y validado para los 11 permisos de `M0.1`; permisos/operaciones de negocio de `M0.2`, `M0.3` y `S1`–`S4` aún no existen).
+  - `RF-006 / CU-006`: **parcial (corte mínimo de seguridad)** (únicamente `maxFailedAttempts` `3–10` y `lockoutDurationMinutes` `5–60` en `configuration`; parámetros operativos/contables de Gerencia, webhooks n8n y banderas `ALLOW_MANUAL_WEIGHT` diferidos a `M0.3`).
+  - `RF-007 / CU-007`: **parcial (solo escritura *append-only* de `M0.1`)** (10 acciones obligatorias persistidas en `audit.audit_log` con trigger inmutable y privilegios mínimos; consulta segregada, filtros y exportación CSV/PDF diferidos a `M0.3` / `CU-007`).
+  - **Declaración expresa:** el cierre formal de `M0.1` no equivale a que el MES completo esté terminado ni habilitado para producción.
 
 ## Etapa actual
 
-**E6 (`Issue #17`) completada y `Gate G6` cerrada formalmente por el responsable humano (2026-12-19).** `P-11` resuelta conforme a `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md`. **E7 (`Issue #18`)** permanece sin iniciar a la espera de autorización humana.
+**E7 (`Issue #18`) y M0.1 (`Issue #4`) completados y `Gate G7` cerrada formalmente por el responsable humano (2026-12-19).** Reconciliación sobre la línea base `9fc0903ffaa87550255c64ff13e5087108937ac7` sin modificaciones de código productivo, pruebas, esquemas, migraciones ni decisiones `DA-001`–`DA-009`. La decisión de prioridad global posterior a `M0.1` permanece pendiente de análisis arquitectónico global y autorización humana.
 
 - **E0 (Validación de la línea base técnica):** completada.
 - **Gate G0:** aprobada por el responsable humano.
@@ -71,6 +76,8 @@
 - **Gate G5:** cerrada formalmente por el responsable humano (2026-12-18), verificando persistencia tras reinicio de `metallurgical-mes-pg-test`, reejecución idempotente de `prisma migrate deploy`, rechazo de duplicados, concurrencia `Login` vs `RevokeUserSessions`, imposibilidad de `TRUNCATE` con `mes_app`, y ausencia de credenciales activas en archivos versionables (`.env.example` versionado y `.env` ignorado).
 - **E6 (Adaptadores de entrada e interfaz funcional — Issue #17):** implementada y verificada en Next.js App Router con Composition Root modular, `GetOwnProfile`, 7 rutas funcionales, pruebas unitarias/integración/E2E (Playwright Chromium), validación funcional humana y comprobación final READ-ONLY en PostgreSQL (`metallurgical_mes_dev`).
 - **Gate G6:** cerrada formalmente por el responsable humano (2026-12-19), formalizando la resolución de `P-11` (`docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md` v1.1) sin discrepancias técnicas.
+- **E7 (Verificación integral, reconciliación y cierre — Issue #18):** completada y aprobada por el responsable humano (reconciliación documental, trazabilidad `RF-001`/`RF-002`/`RF-006`/`RF-007` con cobertura parcial explícita, ratificación del diferimiento de `P-04 D`, reconciliación de `P-12` manteniendo pendiente la prioridad global post-`M0.1`, consolidación de evidencias `E0`–`E6` y verificación de línea base).
+- **Gate G7:** cerrada formalmente por el responsable humano (2026-12-19), formalizando el cierre honesto de **M0.1 (`Issue #4`)** sin declarar el MES completo ni apto para producción.
 
 ## Estado de preparación
 
@@ -81,6 +88,26 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 - `src/modules/identity/domain/role.ts`: catálogo cerrado de ocho roles oficiales (`ROLE_CODES` congelado), tipo `RoleCode` y validación en tiempo de ejecución `isRoleCode()`.
 - `src/modules/identity/domain/user.ts`: entidad `User` (`create`, `updateProfile`, `changeRole`, `deactivate`, `reconstitute`), catálogo `USER_STATUSES` congelado, tipo `UserStatus` y errores `UserDomainError`.
 - `tests/unit/identity/user.test.ts`: pruebas unitarias del contrato de dominio v1.1 e inmutabilidad de catálogos.
+
+### Reconciliación y evidencias de E7 (aprobada; Gate G7 cerrada formalmente — 2026-12-19)
+
+- **Línea base verificada:** rama `E6_Adaptadores_de_entrada_interfaz`, base funcional `9fc0903ffaa87550255c64ff13e5087108937ac7` sincronizada con `origin/E6_Adaptadores_de_entrada_interfaz`; cero modificaciones en código productivo, pruebas, esquemas, migraciones, credenciales ni decisiones `DA-001`–`DA-009`.
+- **Decisiones aprobadas en `Gate G7`:**
+  - **Cobertura parcial de requisitos:** aprobada la reconciliación de `RF-001`, `RF-002`, `RF-006` y `RF-007` conservando explícitamente su cobertura parcial.
+  - **`P-04 D` (reactivación de usuarios):** ratificado el diferimiento aprobado (sin `ActivateUser`, sin `USER_ACTIVATED` y sin modificar `User` v1.1); se reevaluará únicamente ante requerimiento operativo explícito aprobado en un incremento futuro (contrato `User` v1.2 con política obligatoria de credenciales).
+  - **`P-12` (alcance y prioridad global):** dada por reconciliada (`DA-009` aprobada en `E5` sin modificaciones; numeración `RF-01`/`CU-01` del ensayo técnico vs. `RF-001`/`CU-001` de `PROJECT_ANALYSIS.md` y fronteras entre `M0.1`, `M0.2`, `M0.3` y `S1`–`S4` delimitadas). La decisión de prioridad global posterior a `M0.1` permanece pendiente; la recomendación del ensayo técnico sobre `S3` se conserva como una alternativa a evaluar durante el análisis arquitectónico global, sin convertirla en prioridad aprobada.
+- **Comprobaciones reejecutadas en E7 sobre `9fc0903` (sin tocar BD):**
+  - `npm run test:unit`: **264 pruebas aprobadas en 15 archivos** (código de salida 0).
+  - `npm run typecheck`: aprobado (código de salida 0).
+  - `npm run lint`: aprobado (código de salida 0).
+  - `git diff --check`: aprobado tras la actualización documental de cierre.
+- **Evidencias vigentes recuperadas de E6 sobre el mismo commit `9fc0903` (sin cambios de código ni esquema):**
+  - `npm run test:integration`: **19 pruebas aprobadas en 2 archivos** contra `metallurgical_mes_test` (`127.0.0.1:5433`).
+  - `npm run test:e2e`: **6 pruebas aprobadas en 4 archivos** (Playwright Chromium, `T-E6-01`..`T-E6-10`, contra `metallurgical_mes_test`).
+  - `npm run build`: aprobado (compilación exitosa).
+  - Verificación READ-ONLY de `metallurgical_mes_dev`: consistencia confirmada (8 roles, 4 cuentas, 12 sesiones con hash SHA-256 y TTL fijo 8 h, política `5/15/rev 3`, 41 eventos en los 10 tipos del catálogo cerrado, trigger inmutable habilitado y 0 fugas de secretos).
+  - Validación funcional humana reportada por el responsable humano (9 flujos en interfaz sobre `metallurgical_mes_dev`; validación académica, no industrial en planta).
+- **Limitaciones que permanecen al cierre formal de `M0.1`:** ausencia de rotación/cambio y recuperación de contraseñas; ausencia de MFA/SSO; ausencia de reactivación de cuentas (`P-04 D`) y de edición de `loginIdentifier`; ausencia de consulta y exportación global de auditoría (`CU-007`); alcance de `RF-006` limitado a bloqueo de seguridad; matriz RBAC limitada a los 11 permisos de `M0.1` sin operaciones reales de `M0.2`/`M0.3`/`S1`–`S4`; indisponibilidad de PostgreSQL opera en rechazo *fail-closed* sin persistencia de eventos durante la caída; inmutabilidad de `audit_log` protege contra roles de aplicación pero no frente a superusuario DDL de infraestructura; y ausencia de validación industrial en planta real.
 
 ### Entregables de E6 (aprobados; Gate G6 cerrada)
 
@@ -263,22 +290,21 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 ## Siguiente tarea autorizada
 
-Esperar autorización humana explícita para iniciar **E7 — Verificación integral y cierre (`Issue #18`)**: demostración funcional de principio a fin, ejecución de comprobaciones técnicas pertinentes, reevaluación de `P-04 D`, reconciliación de `P-12` y del alcance real de requisitos, registro formal de limitaciones y revisión de **Gate G7**.
+Esperar autorización humana explícita para definir la prioridad global posterior a `M0.1` (evaluando durante el análisis arquitectónico global la continuación por `M0.2`/`M0.3` frente a la alternativa del ensayo técnico sobre `S3`, sin prioridad preaprobada).
 
 ## Restricciones temporales
 
-Hasta la autorización humana expresa de **E7** se mantienen prohibidos:
+Tras el cierre formal de **Gate G7** y **M0.1** se mantienen prohibidos hasta nueva autorización humana:
 
-- Iniciar tareas de implementación o cierre de `E7`.
-- Declarar `M0.1` terminado o el sistema apto para producción.
-- Modificar la arquitectura aprobada (`DA-001`–`DA-009`), contratos vigentes o migraciones aplicadas.
-- Incorporar nuevas funcionalidades o reactivar cuentas (`P-04 D` diferida hasta reevaluación en `E7`).
+- Iniciar `M0.2`, `M0.3` o análisis/implementación de subsistemas industriales `S1`–`S4`.
+- Declarar el MES completo terminado o el sistema apto para producción.
+- Modificar código productivo, pruebas, esquemas, migraciones, credenciales o decisiones aprobadas (`DA-001`–`DA-009`).
+- Implementar `P-04 D` o ampliar el catálogo oficial de roles.
 - Modificar datos persistentes de desarrollo en `metallurgical_mes_dev`.
-- Implementar capacidades fuera de alcance (`RF-003`–`RF-005`, `RF-006` completo, `CU-007` global, rotación/recuperación de contraseñas, módulos industriales `S1`–`S4`).
 
 ## Siguiente objetivo
 
-Obtener autorización humana para iniciar **E7 (`Issue #18`)** y preparar la verificación integral de cierre de `M0.1` (`Gate G7`).
+Realizar el análisis arquitectónico global y definir por autoridad humana la prioridad del siguiente incremento posterior a `M0.1`.
 
 ## Historial de avances
 
@@ -295,3 +321,4 @@ Obtener autorización humana para iniciar **E7 (`Issue #18`)** y preparar la ver
 - **2026-12-18 — Cierre formal de E5 y aprobación humana de Gate G5 (Issue #16, `DA-009`, `P-09`):** formalizada `DA-009` y resuelta `P-09` con Prisma `6.19.3` y PostgreSQL 17 en Docker Desktop (entornos dev `:5432` y test `:5433` separados con volúmenes persistentes). Aplicada la migración inicial `20261218180000_init_identity_configuration_audit` con los esquemas `identity`, `configuration` y `audit`, separación `mes_migrator` vs `mes_app`, trigger append-only en `audit.audit_log`, semilla de 8 roles y política `5/15/rev 1`. Eliminados fallbacks de credenciales en `docker-compose.yml`, `.env.example` y `postgres-test-guard.ts` (`.env.example` versionable, `.env` ignorado). Verificadas persistencia tras reinicio de contenedor, reejecución idempotente de migraciones, rechazo de duplicados, concurrencia `Login` vs `RevokeUserSessions`, bloqueo de `TRUNCATE` con `mes_app`, deadlock de último `SYSTEM_ADMIN` corregido, **242 pruebas unitarias**, **19 pruebas de integración PostgreSQL 17**, `typecheck`, `lint` y `build` aprobados. **Gate G5** cerrada formalmente; **E6** permanece sin iniciar.
 - **2026-12-18 — Cierre formal de E4 y aprobación humana de Gate G4 (`D1`–`D4`, `C-E4-01`..`C-E4-05`, Issue #15):** verificada la línea base (`238` pruebas en 10 archivos, `typecheck`, `lint` y `build` aprobados), el responsable humano aprobó formalmente las decisiones `D1` (`P-07`), `D2` (`P-08`), `D3` (estrategia transaccional) y `D4` (`P-10`), junto con las correcciones `C-E4-01` a `C-E4-05` (`scrypt` `N=2^16, r=8, p=2` con `maxmem` adecuado; política NIST `>= 15` y al menos `64` caracteres + rechazo de contraseñas comunes/comprometidas y mitigación temporal; `TransactionRunner` obligatorio en producción y *pass-through* solo como doble explícito de prueba; confirmación de intentos fallidos antes de devolver `INVALID_CREDENTIALS` y bloqueos `FOR UPDATE` simples para login/revocación, último administrador y bootstrap único; *fail-closed* estricto conservando `E3.6` sin afirmar persistencia con BD indisponible), cerrando formalmente **Gate G4**. Consolidado en `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` (v1.0) y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.6), registrando la ausencia de rotación/recuperación de contraseñas como limitación previa a uso productivo y programando para `E5` la verificación del costo de `scrypt` en el entorno objetivo.
 - **2026-12-19 — Cierre formal de E6 y aprobación humana de Gate G6 (Issue #17, `P-11`):** implementados los adaptadores web en Next.js App Router (Server Components, Server Actions explícitas, Composition Root modular server-only, transporte por cookie `HttpOnly` `mes_session`, ampliación `GetOwnProfile`, 7 rutas funcionales y componentes compartidos) conforme a `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E6.md` (`E6-D01`–`E6-D56`), formalizando la resolución de `P-11`. Verificados **264 pruebas unitarias** (15 archivos), **19 pruebas de integración PostgreSQL 17** (2 archivos), **6 pruebas E2E Playwright Chromium** (4 archivos, escenarios `T-E6-01`..`T-E6-10`), `typecheck`, `lint`, `build`, validación funcional humana en interfaz y comprobación final READ-ONLY en `metallurgical_mes_dev` (consistencia de usuarios, roles, sesiones/revocaciones, política de seguridad y 41 eventos obligatorios de auditoría sin fugas de secretos). **Gate G6** cerrada formalmente; **E7** (`Issue #18`) queda pendiente de autorización humana.
+- **2026-12-19 — Cierre formal de E7, Gate G7 y M0.1 (`Issue #18`, `Issue #4`, `P-04 D`, `P-12`):** el responsable humano aprobó formalmente **Gate G7** y el cierre de **M0.1** sobre la línea base `9fc0903ffaa87550255c64ff13e5087108937ac7` (sin cambios de código productivo, pruebas, esquemas, migraciones ni decisiones `DA-001`–`DA-009`): (a) aprobada la reconciliación de `RF-001`, `RF-002`, `RF-006` y `RF-007` conservando explícitamente su cobertura parcial; (b) ratificado el diferimiento de `P-04 D`; (c) dada por reconciliada `P-12`, manteniendo pendiente la decisión de prioridad global posterior a `M0.1` y conservando la recomendación del ensayo técnico sobre `S3` como alternativa a evaluar durante el análisis arquitectónico global sin convertirla en prioridad aprobada; (d) consolidadas las evidencias `E0`–`E6` (19 integración, 6 E2E, `build`, verificación READ-ONLY de `metallurgical_mes_dev` y validación funcional humana) junto con reejecución limpia en `E7` de **264 pruebas unitarias** (15 archivos), `typecheck`, `lint` y `git diff --check`; (e) actualizados `docs/PROJECT_STATUS.md` y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` (v0.8), con declaración expresa de que el cierre de `M0.1` no equivale a MES completo ni habilitado para producción.
