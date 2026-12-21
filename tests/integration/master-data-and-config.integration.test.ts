@@ -180,7 +180,6 @@ describe("WP-0.1b — Esquemas, privilegios, master_data y operational_parameter
         gradeDiscrepancyTolerancePct: "5.0000",
         underflowAssayMaxAgeHours: 24,
         commercialMoistureLimitPct: "9.0000",
-        plantContingencyMode: false,
         reason: "Revisión de prueba de integración WP-0.1b",
       },
     });

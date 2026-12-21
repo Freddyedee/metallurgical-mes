@@ -236,7 +236,6 @@ async function seedReference(prisma: PrismaClient): Promise<{
         gradeDiscrepancyTolerancePct: "5.0000",
         underflowAssayMaxAgeHours: 24,
         commercialMoistureLimitPct: "9.0000",
-        plantContingencyMode: false,
         reason:
           "Inicialización base de parámetros operativos (Sprint 0 — valores DEMO no normativos)",
         createdByUserId: null,

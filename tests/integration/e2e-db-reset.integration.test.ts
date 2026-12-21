@@ -82,7 +82,6 @@ describe("WP-0.5 — resetAndSeedE2eDatabase dinámico (PostgreSQL 17)", () => {
         gradeDiscrepancyTolerancePct: "5.5000",
         underflowAssayMaxAgeHours: 24,
         commercialMoistureLimitPct: "8.5000",
-        plantContingencyMode: false,
         reason: "Revisión temporal para verificar TRUNCATE dinámico WP-0.5",
       },
     });
