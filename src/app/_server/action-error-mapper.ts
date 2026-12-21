@@ -8,6 +8,7 @@ import {
   errorActionResult,
   type ActionResult,
 } from "@/app/_shared/action-result";
+import { isMappedApplicationError } from "@/app/_shared/mapped-application-error";
 import { ConfigurationApplicationError } from "@/modules/configuration/application/errors/configuration-application-error";
 import { IdentityApplicationError } from "@/modules/identity/application/errors/identity-application-error";
 
@@ -15,6 +16,8 @@ export const UNIFORM_INVALID_CREDENTIALS_MESSAGE =
   "Credenciales inválidas o acceso no disponible.";
 export const DEPENDENCY_UNAVAILABLE_MESSAGE =
   "El servicio no está disponible en este momento. Intenta nuevamente más tarde.";
+export const INTERNAL_ERROR_MESSAGE =
+  "Ocurrió un error interno inesperado. Intenta nuevamente más tarde.";
 
 /**
  * Detecta señales internas de navegación de Next.js (`redirect`, `notFound`)
@@ -38,6 +41,10 @@ export function isNextNavigationError(error: unknown): boolean {
 export function mapActionError(
   error: unknown,
 ): Extract<ActionResult<never>, { readonly status: "error" }> {
+  if (isNextNavigationError(error)) {
+    throw error;
+  }
+
   if (error instanceof IdentityApplicationError) {
     switch (error.code) {
       case "INVALID_CREDENTIALS":
@@ -124,5 +131,9 @@ export function mapActionError(
     }
   }
 
-  return errorActionResult("DEPENDENCY_UNAVAILABLE", DEPENDENCY_UNAVAILABLE_MESSAGE);
+  if (isMappedApplicationError(error)) {
+    return errorActionResult(error.code, error.message, error.fieldErrors);
+  }
+
+  return errorActionResult("INTERNAL_ERROR", INTERNAL_ERROR_MESSAGE);
 }

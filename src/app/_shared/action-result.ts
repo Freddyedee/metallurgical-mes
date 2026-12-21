@@ -3,12 +3,20 @@
  *
  * Este módulo es apto para importación desde componentes cliente: no contiene
  * infraestructura, lógica de servidor ni detalles internos.
+ *
+ * WP-0.4 / acuerdo técnico V1: preserva verbatim los 14 códigos legados de M 0.1
+ * y añade los códigos transversales estándar en `STANDARD_ACTION_ERROR_CODES`.
  */
-export type ActionErrorCode =
+import type { StandardActionErrorCode } from "@/shared/errors/mapped-application-error";
+
+export {
+  STANDARD_ACTION_ERROR_CODES,
+  type StandardActionErrorCode,
+} from "@/shared/errors/mapped-application-error";
+
+type LegacyActionErrorCode =
   | "INVALID_INPUT"
   | "INVALID_CREDENTIALS"
-  | "UNAUTHENTICATED"
-  | "FORBIDDEN"
   | "DUPLICATE_IDENTIFIER"
   | "DUPLICATE_EMAIL"
   | "USER_NOT_FOUND"
@@ -16,9 +24,9 @@ export type ActionErrorCode =
   | "SELF_DEACTIVATION"
   | "SELF_SESSION_REVOCATION"
   | "INVALID_SECURITY_POLICY"
-  | "CONFLICT"
-  | "DEPENDENCY_UNAVAILABLE"
-  | "INDETERMINATE";
+  | "DEPENDENCY_UNAVAILABLE";
+
+export type ActionErrorCode = StandardActionErrorCode | LegacyActionErrorCode;
 
 export type ActionFieldErrors = Readonly<Record<string, string>>;
 
