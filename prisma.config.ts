@@ -14,5 +14,6 @@ export default defineConfig({
   schema: path.join("prisma", "schema"),
   migrations: {
     path: path.join("prisma", "migrations"),
+    seed: "node --experimental-strip-types prisma/seed.ts --profile=reference",
   },
 });

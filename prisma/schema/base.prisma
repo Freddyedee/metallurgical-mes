@@ -23,5 +23,5 @@ datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("MIGRATION_DATABASE_URL")
-  schemas   = ["identity", "configuration", "audit"]
+  schemas   = ["identity", "configuration", "audit", "master_data", "reception", "operations", "balance", "commercial", "integration"]
 }

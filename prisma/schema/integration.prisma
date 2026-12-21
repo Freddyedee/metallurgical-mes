@@ -1,0 +1,6 @@
+// ============================================================================
+// Esquema lógico: `integration` — Eventos Críticos y Outbox (RF-039)
+// Propietario: Guardián (`freddy`, D-08)
+// Reservado para el hito de integración con n8n (WP-0.1b).
+// Todos los modelos y enums definidos aquí deben declarar `@@schema("integration")`.
+// ============================================================================

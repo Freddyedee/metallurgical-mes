@@ -1,0 +1,6 @@
+// ============================================================================
+// Esquema lógico: `reception` — Subsistema 1 (Recepción, Laboratorio y Stockpiles)
+// Propietario: @DEV1
+// Reservado para desarrollo paralelo (WP-0.1b).
+// Todos los modelos y enums definidos aquí deben declarar `@@schema("reception")`.
+// ============================================================================

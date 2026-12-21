@@ -1,0 +1,6 @@
+// ============================================================================
+// Esquema lógico: `operations` — Subsistema 2 (Monitoreo de Turnos y Lotes)
+// Propietario: @DEV2
+// Reservado para desarrollo paralelo (WP-0.1b).
+// Todos los modelos y enums definidos aquí deben declarar `@@schema("operations")`.
+// ============================================================================
