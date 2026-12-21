@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   BalanceModel,
   CatalogStatus,
@@ -16,12 +17,7 @@ import {
   ThickenerStream,
 } from "@prisma/client";
 
-type SeedProfile = "reference" | "demo";
-
-const localEnvPath = path.resolve(process.cwd(), ".env");
-if (existsSync(localEnvPath) && typeof process.loadEnvFile === "function") {
-  process.loadEnvFile(localEnvPath);
-}
+export type SeedProfile = "reference" | "demo";
 
 function resolveSeedProfile(): SeedProfile {
   const cliArg = process.argv.find((arg) => arg.startsWith("--profile="));
@@ -672,7 +668,28 @@ async function printCounts(prisma: PrismaClient): Promise<void> {
   console.log("Conteos tras seed:", JSON.stringify(counts));
 }
 
-async function main(): Promise<void> {
+export async function seedDatabase(
+  prisma: PrismaClient,
+  profile: SeedProfile,
+): Promise<void> {
+  if (profile === "demo" && process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SEGURIDAD: Está prohibido ejecutar el seed con perfil 'demo' cuando NODE_ENV=production (D-07).",
+    );
+  }
+
+  const refContext = await seedReference(prisma);
+  if (profile === "demo") {
+    await seedDemo(prisma, refContext);
+  }
+}
+
+async function runSeedCli(): Promise<void> {
+  const localEnvPath = path.resolve(process.cwd(), ".env");
+  if (existsSync(localEnvPath) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(localEnvPath);
+  }
+
   const profile = resolveSeedProfile();
 
   if (profile === "demo" && process.env.NODE_ENV === "production") {
@@ -684,17 +701,25 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
     console.log(`Ejecutando seed con perfil: ${profile}`);
-    const refContext = await seedReference(prisma);
-    if (profile === "demo") {
-      await seedDemo(prisma, refContext);
-    }
+    await seedDatabase(prisma, profile);
     await printCounts(prisma);
   } finally {
     await prisma.$disconnect();
   }
 }
 
-main().catch((error: unknown) => {
-  console.error("Error ejecutando prisma/seed.ts:", error);
-  process.exitCode = 1;
-});
+function isDirectSeedExecution(): boolean {
+  if (!process.argv[1]) {
+    return false;
+  }
+  const currentFile = path.resolve(fileURLToPath(import.meta.url));
+  const invokedFile = path.resolve(process.argv[1]);
+  return currentFile.toLowerCase() === invokedFile.toLowerCase();
+}
+
+if (isDirectSeedExecution()) {
+  runSeedCli().catch((error: unknown) => {
+    console.error("Error ejecutando prisma/seed.ts:", error);
+    process.exitCode = 1;
+  });
+}
