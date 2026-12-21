@@ -1,5 +1,7 @@
-import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
+import { getActivePrismaClient } from "@/infrastructure/database/prisma-transaction-context";
+import type { TransactionRunner } from "@/infrastructure/database/prisma-transaction-runner";
+import type { AuditWriter } from "@/modules/audit/ports/inbound/audit-writer";
 import {
   SECURITY_POLICY_TARGET_ID,
   createSecurityPolicySnapshot,
@@ -23,17 +25,21 @@ function parseRevision(revision: string): number | null {
 }
 
 /**
- * Adaptador PostgreSQL/Prisma de `SecurityPolicyWriter` (RF-006, RF-007, E3.6, E5).
+ * Adaptador PostgreSQL/Prisma de `SecurityPolicyWriter` (RF-006, RF-007, E3.6, E5, WP-0.2).
  *
- * Confirma en una única transacción ACID:
+ * Confirma en una única transacción ACID (coordinada vía `TransactionRunner`):
  * 1. `UPDATE configuration.security_policy SET ..., revision = revision + 1 WHERE id = ... AND revision = expectedRevision`
  *    (control optimista de concurrencia inmune al problema ABA).
- * 2. `INSERT INTO audit.audit_log` con el evento `SECURITY_POLICY_CHANGED`.
+ * 2. Escritura del evento `SECURITY_POLICY_CHANGED` a través del puerto transversal `AuditWriter`.
  *
  * Cualquier fallo en la escritura de política o auditoría provoca `ROLLBACK` completo.
  */
 export class PrismaSecurityPolicyWriter implements SecurityPolicyWriter {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly auditWriter: AuditWriter,
+    private readonly transactionRunner: TransactionRunner,
+  ) {}
 
   async commitChange(command: CommitSecurityPolicyChangeCommand): Promise<SecurityPolicySnapshot> {
     // Normaliza y valida política, revisión y metadatos antes de abrir transacción.
@@ -53,8 +59,10 @@ export class PrismaSecurityPolicyWriter implements SecurityPolicyWriter {
     });
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const updateResult = await tx.securityPolicy.updateMany({
+      return await this.transactionRunner.runInTransaction(async () => {
+        const db = getActivePrismaClient(this.prisma);
+
+        const updateResult = await db.securityPolicy.updateMany({
           where: {
             id: SECURITY_POLICY_TARGET_ID,
             revision: expectedRevision,
@@ -70,26 +78,23 @@ export class PrismaSecurityPolicyWriter implements SecurityPolicyWriter {
           throw new SecurityPolicyConflictError();
         }
 
-        await tx.auditLog.create({
-          data: {
-            id: randomUUID(),
-            occurredAt: auditEvent.occurredAt,
-            actorId: auditEvent.actorId,
-            actorRole: auditEvent.actorRole,
-            category: auditEvent.category,
-            module: auditEvent.module,
-            action: auditEvent.action,
-            targetId: auditEvent.targetId,
-            previousValue: {
-              maxFailedAttempts: auditEvent.previousValue.maxFailedAttempts,
-              lockoutDurationMinutes: auditEvent.previousValue.lockoutDurationMinutes,
-            },
-            newValue: {
-              maxFailedAttempts: auditEvent.newValue.maxFailedAttempts,
-              lockoutDurationMinutes: auditEvent.newValue.lockoutDurationMinutes,
-            },
-            reason: auditEvent.reason,
+        await this.auditWriter.write({
+          occurredAt: auditEvent.occurredAt,
+          actorId: auditEvent.actorId,
+          actorRole: auditEvent.actorRole,
+          category: auditEvent.category,
+          module: auditEvent.module,
+          action: auditEvent.action,
+          targetId: auditEvent.targetId,
+          previousValue: {
+            maxFailedAttempts: auditEvent.previousValue.maxFailedAttempts,
+            lockoutDurationMinutes: auditEvent.previousValue.lockoutDurationMinutes,
           },
+          newValue: {
+            maxFailedAttempts: auditEvent.newValue.maxFailedAttempts,
+            lockoutDurationMinutes: auditEvent.newValue.lockoutDurationMinutes,
+          },
+          reason: auditEvent.reason,
         });
 
         return createSecurityPolicySnapshot({

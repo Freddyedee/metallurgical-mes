@@ -63,12 +63,6 @@ const CROSS_MODULE_IMPORT_WHITELIST: ReadonlyArray<CrossModuleWhitelistEntry> = 
     targetSrcPath: "modules/identity/ports/outbound/security-policy-reader",
     reason: "Excepción heredada de M 0.1 (E3.6): adaptador de Configuration para SecurityPolicyReader.",
   },
-  {
-    sourceModule: "audit",
-    sourceSubpath: "adapters/outbound/prisma-audit-writer",
-    targetSrcPath: "modules/identity/ports/outbound/audit-writer",
-    reason: "TODO(WP-0.2): excepción temporal de M 0.1 (E4); retirar al migrar a audit/ports/inbound/audit-writer.ts.",
-  },
 ]);
 
 const SOURCE_FILE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);

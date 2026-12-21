@@ -2,6 +2,8 @@ import type { PrismaClient } from "@prisma/client";
 import type { TransactionRunner } from "@/modules/identity/ports/outbound/transaction-runner";
 import { hasActiveTransaction, runWithTransactionClient } from "./prisma-transaction-context";
 
+export type { TransactionRunner };
+
 /**
  * Adaptador PostgreSQL/Prisma de `TransactionRunner` (E4 D3 / C-E4-03).
  *

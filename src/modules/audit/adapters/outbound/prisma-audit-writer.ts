@@ -1,21 +1,36 @@
 import { randomUUID } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { getActivePrismaClient } from "@/infrastructure/database/prisma-transaction-context";
-import type { AuditEvent, AuditWriter } from "@/modules/identity/ports/outbound/audit-writer";
+import type { AuditEvent, AuditWriter } from "@/modules/audit/ports/inbound/audit-writer";
+import type { JsonValue } from "@/shared/json/json-value";
+
+/**
+ * Entrada aceptada por `PrismaAuditWriter.write`.
+ *
+ * Extiende de forma contravariante `previousValue`/`newValue` para aceptar tanto
+ * `JsonValue` (puerto transversal) como `Readonly<Record<string, unknown>>`
+ * (compatibilidad estructural con el puerto legado de `identity` en pruebas y helpers M 0.1).
+ */
+export type PrismaAuditEventInput = Omit<AuditEvent, "previousValue" | "newValue"> & {
+  readonly previousValue?: JsonValue | Readonly<Record<string, unknown>> | null;
+  readonly newValue?: JsonValue | Readonly<Record<string, unknown>> | null;
+};
 
 function toJsonValue(
-  value: Readonly<Record<string, unknown>> | null,
+  value: JsonValue | Readonly<Record<string, unknown>> | null | undefined,
 ): Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput {
-  if (value === null) {
+  if (value === null || value === undefined) {
     return Prisma.JsonNull;
   }
-  return value as Prisma.InputJsonObject;
+  return value as Prisma.InputJsonValue;
 }
 
 /**
- * Adaptador PostgreSQL/Prisma append-only de `AuditWriter` (RF-007, DA-003, DA-004, E4 D4).
+ * Adaptador PostgreSQL/Prisma append-only del puerto transversal `AuditWriter`
+ * (RF-007, DA-003, DA-004, WP-0.2).
  *
- * - Escribe en `audit.audit_log` utilizando la transacción activa cuando existe.
+ * - Escribe en `audit.audit_log` utilizando la transacción activa cuando existe
+ *   (`AsyncLocalStorage` gestionado por `PrismaTransactionRunner`).
  * - Cuando no hay transacción activa (`ACCESS_DENIED`, `USER_NOT_FOUND`), escribe directamente.
  * - Semántica estricta fail-closed: propaga cualquier fallo de persistencia para provocar
  *   ROLLBACK en la transacción en curso e impedir mutaciones sin evidencia.
@@ -23,7 +38,7 @@ function toJsonValue(
 export class PrismaAuditWriter implements AuditWriter {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async write(event: AuditEvent): Promise<void> {
+  async write(event: PrismaAuditEventInput): Promise<void> {
     const db = getActivePrismaClient(this.prisma);
 
     await db.auditLog.create({
@@ -38,6 +53,8 @@ export class PrismaAuditWriter implements AuditWriter {
         targetId: event.targetId,
         previousValue: toJsonValue(event.previousValue),
         newValue: toJsonValue(event.newValue),
+        reason: event.reason ?? null,
+        authorizationRef: event.authorizationRef ?? null,
       },
     });
   }

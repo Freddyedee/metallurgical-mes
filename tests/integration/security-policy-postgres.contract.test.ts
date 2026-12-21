@@ -5,6 +5,9 @@
 import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll } from "vitest";
 import { createPrismaClient } from "@/infrastructure/database/prisma-client";
+import { PrismaTransactionRunner } from "@/infrastructure/database/prisma-transaction-runner";
+import { PrismaAuditWriter } from "@/modules/audit/adapters/outbound/prisma-audit-writer";
+import type { AuditWriter } from "@/modules/audit/ports/inbound/audit-writer";
 import { PrismaSecurityPolicyReader } from "@/modules/configuration/adapters/outbound/prisma-security-policy-reader";
 import { PrismaSecurityPolicyWriter } from "@/modules/configuration/adapters/outbound/prisma-security-policy-writer";
 import {
@@ -50,7 +53,13 @@ describeSecurityPolicyStoreContract("PostgreSQL 17 + Prisma", async (): Promise<
   await resetConfigurationAndAudit();
 
   const realReader = new PrismaSecurityPolicyReader(appPrisma);
-  const realWriter = new PrismaSecurityPolicyWriter(appPrisma);
+  const realAuditWriter = new PrismaAuditWriter(appPrisma);
+  const realTransactionRunner = new PrismaTransactionRunner(appPrisma);
+  const realWriter = new PrismaSecurityPolicyWriter(
+    appPrisma,
+    realAuditWriter,
+    realTransactionRunner,
+  );
 
   let failPolicyWriteOnce = false;
   let failAuditWriteOnce = false;
@@ -68,38 +77,27 @@ describeSecurityPolicyStoreContract("PostgreSQL 17 + Prisma", async (): Promise<
         badUrl.password = "invalid_password_for_failure_test";
         const badClient = createPrismaClient(badUrl.toString());
         try {
-          return await new PrismaSecurityPolicyWriter(badClient).commitChange(command);
+          return await new PrismaSecurityPolicyWriter(
+            badClient,
+            new PrismaAuditWriter(badClient),
+            new PrismaTransactionRunner(badClient),
+          ).commitChange(command);
         } finally {
           await badClient.$disconnect().catch(() => {});
         }
       }
       if (failAuditWriteOnce) {
         failAuditWriteOnce = false;
-        // Simula fallo real de inserción en audit_log mediante constraint temporal dentro del test DB.
-        const txClient = new Proxy(appPrisma, {
-          get(target, prop) {
-            if (prop === "$transaction") {
-              return async (fn: (tx: unknown) => Promise<unknown>) =>
-                target.$transaction(async (tx) => {
-                  const proxyTx = new Proxy(tx, {
-                    get(t, p) {
-                      if (p === "auditLog") {
-                        return {
-                          create: async () => {
-                            throw new Error("Fallo simulado de escritura en audit.audit_log");
-                          },
-                        };
-                      }
-                      return Reflect.get(t, p);
-                    },
-                  });
-                  return fn(proxyTx);
-                });
-            }
-            return Reflect.get(target, prop);
+        const failingAuditWriter: AuditWriter = {
+          write: async () => {
+            throw new Error("Fallo simulado de escritura en audit.audit_log");
           },
-        });
-        return new PrismaSecurityPolicyWriter(txClient).commitChange(command);
+        };
+        return new PrismaSecurityPolicyWriter(
+          appPrisma,
+          failingAuditWriter,
+          realTransactionRunner,
+        ).commitChange(command);
       }
       if (failCommitOnce) {
         failCommitOnce = false;
@@ -115,7 +113,11 @@ describeSecurityPolicyStoreContract("PostgreSQL 17 + Prisma", async (): Promise<
             return Reflect.get(target, prop);
           },
         });
-        return new PrismaSecurityPolicyWriter(txClient).commitChange(command);
+        return new PrismaSecurityPolicyWriter(
+          txClient,
+          new PrismaAuditWriter(txClient),
+          new PrismaTransactionRunner(txClient),
+        ).commitChange(command);
       }
       return realWriter.commitChange(command);
     },

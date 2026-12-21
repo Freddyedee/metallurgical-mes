@@ -150,6 +150,20 @@ describe("scripts/check-architecture — Regla R1 (fronteras de imports en src/)
     expect(violations[0]?.line).toBe(1);
   });
 
+  it("rechaza que audit/adapters/outbound/prisma-audit-writer importe identity/ports/outbound/audit-writer tras WP-0.2", () => {
+    const rootDir = createFixtureWorkspace({
+      "prisma/schema.prisma": VALID_SINGLE_PRISMA_SCHEMA,
+      "src/modules/identity/ports/outbound/audit-writer.ts": `export interface AuditWriter {}`,
+      "src/modules/audit/adapters/outbound/prisma-audit-writer.ts": `import type { AuditWriter } from "@/modules/identity/ports/outbound/audit-writer";\nexport type X = AuditWriter;`,
+    });
+
+    const violations = checkArchitecture(rootDir);
+    expect(violations).toHaveLength(1);
+    expect(violations[0]?.rule).toBe("R1_CROSS_MODULE_IMPORT");
+    expect(violations[0]?.file).toBe("src/modules/audit/adapters/outbound/prisma-audit-writer.ts");
+    expect(violations[0]?.line).toBe(1);
+  });
+
   it("detecta imports prohibidos dentro de src/shared/ (modules, app, infrastructure, components, @prisma/client y next)", () => {
     const rootDir = createFixtureWorkspace({
       "prisma/schema.prisma": VALID_SINGLE_PRISMA_SCHEMA,
