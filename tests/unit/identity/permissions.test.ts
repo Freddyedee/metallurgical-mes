@@ -46,10 +46,11 @@ function untrusted(value: unknown): never {
 }
 
 describe("Catálogo de permisos (E2-A §3.1–§3.2)", () => {
-  it("contiene exactamente los once permisos aprobados para E2", () => {
-    expect([...PERMISSIONS].sort()).toEqual(
-      [...ADMINISTRATIVE_PERMISSIONS, "session.logout"].sort(),
-    );
+  // WP-0.3: antes `toEqual` exacto con 11 códigos (transitorio de M 0.1). El catálogo
+  // ampliado (57) se verifica en rbac-matrix.test.ts; aquí se exige que los 11 se
+  // conserven verbatim y en su orden original.
+  it("conserva verbatim los once permisos aprobados para E2", () => {
+    expect(PERMISSIONS.slice(0, 11)).toEqual([...ADMINISTRATIVE_PERMISSIONS, "session.logout"]);
   });
 
   it("no incluye identity.roles.read ni identity.users.activate (P-04 diferido) (T-ID-44)", () => {
@@ -78,14 +79,22 @@ describe("Matriz RBAC (E2-A §3.3, DA-007/008)", () => {
     expect(Object.keys(ROLE_PERMISSIONS).sort()).toEqual([...ROLE_CODES].sort());
   });
 
+  // WP-0.3: antes iteraba todo PERMISSIONS (equivalente a [...PERMISSIONS] en M 0.1).
   it("concede a SYSTEM_ADMIN todas las operaciones administrativas y session.logout", () => {
-    for (const permission of PERMISSIONS) {
+    for (const permission of [...ADMINISTRATIVE_PERMISSIONS, "session.logout"] as const) {
       expect(isAuthorized(actor("SYSTEM_ADMIN"), permission)).toBe(true);
     }
   });
 
-  it.each(NON_ADMIN_ROLES)("concede a %s únicamente session.logout (T-ID-11)", (role) => {
-    expect([...ROLE_PERMISSIONS[role]]).toEqual(["session.logout"]);
+  // WP-0.3: antes `toEqual(["session.logout"])` (transitorio de M 0.1). La matriz exacta
+  // por rol se verifica en rbac-matrix.test.ts; las negativas administrativas se mantienen.
+  it.each(NON_ADMIN_ROLES)("concede a %s session.logout y ningún permiso administrativo (T-ID-11)", (role) => {
+    expect(ROLE_PERMISSIONS[role]).toContain("session.logout");
+    expect(
+      (ROLE_PERMISSIONS[role] as readonly Permission[]).filter(
+        (permission) => permission.startsWith("identity.") || permission.startsWith("security."),
+      ),
+    ).toEqual([]);
     expect(isAuthorized(actor(role), "session.logout")).toBe(true);
     for (const permission of ADMINISTRATIVE_PERMISSIONS) {
       expect(isAuthorized(actor(role), permission)).toBe(false);

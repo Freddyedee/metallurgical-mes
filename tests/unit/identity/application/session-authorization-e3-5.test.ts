@@ -47,7 +47,11 @@ const ADMIN_ACTOR: AuthenticatedActorContext = {
 };
 
 const NON_ADMIN_ROLES = ROLE_CODES.filter((role) => role !== "SYSTEM_ADMIN");
-const ADMIN_ONLY_PERMISSIONS = PERMISSIONS.filter((permission) => permission !== "session.logout");
+// WP-0.3: antes `PERMISSIONS` sin `session.logout` (válido solo con el catálogo de 11).
+// Se acota a los 10 permisos administrativos de M 0.1 (identity.* y security.*).
+const ADMIN_ONLY_PERMISSIONS = PERMISSIONS.filter(
+  (permission) => permission.startsWith("identity.") || permission.startsWith("security."),
+);
 
 function makeUser(overrides: Partial<CreateUserProps> & { status?: UserStatus } = {}): User {
   const { status = "ACTIVE", ...props } = overrides;
