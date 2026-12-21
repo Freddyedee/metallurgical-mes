@@ -1,0 +1,15 @@
+// ============================================================================
+// Esquema lógico: `configuration` — Gobernanza Técnica y Parámetros (M 0.1+)
+// Propietario: Guardián (`freddy`, D-08)
+// ============================================================================
+
+model SecurityPolicy {
+  id                     String   @id @default("security.lockout_policy") @db.VarChar(64)
+  maxFailedAttempts      Int      @map("max_failed_attempts")
+  lockoutDurationMinutes Int      @map("lockout_duration_minutes")
+  revision               Int      @default(1)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("security_policy")
+  @@schema("configuration")
+}

@@ -1,0 +1,26 @@
+// ============================================================================
+// Esquema lógico: `audit` — Auditoría Transversal Inmutable (M 0.1+)
+// Append-only: UPDATE y DELETE bloqueados por privilegios y trigger en PostgreSQL.
+// Propietario: Guardián (`freddy`, D-08)
+// ============================================================================
+
+model AuditLog {
+  id               String   @id @db.VarChar(128)
+  occurredAt       DateTime @map("occurred_at") @db.Timestamptz(3)
+  actorId          String?  @map("actor_id") @db.VarChar(128)
+  actorRole        String?  @map("actor_role") @db.VarChar(64)
+  category         String   @db.VarChar(64)
+  module           String   @db.VarChar(64)
+  action           String   @db.VarChar(64)
+  targetId         String?  @map("target_id") @db.VarChar(128)
+  previousValue    Json?    @map("previous_value") @db.JsonB
+  newValue         Json?    @map("new_value") @db.JsonB
+  reason           String?  @db.Text
+  authorizationRef String?  @map("authorization_ref") @db.VarChar(128)
+
+  @@index([occurredAt], map: "idx_audit_log_occurred_at")
+  @@index([module, action], map: "idx_audit_log_module_action")
+  @@index([targetId], map: "idx_audit_log_target_id")
+  @@map("audit_log")
+  @@schema("audit")
+}

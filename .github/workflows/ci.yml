@@ -168,11 +168,7 @@ jobs:
       - name: Verify Prisma migrations are in sync (Guardian signal)
         if: ${{ !cancelled() }}
         run: |
-          if [ -d "prisma/schema" ]; then
-            SCHEMA_TARGET="prisma/schema"
-          else
-            SCHEMA_TARGET="prisma/schema.prisma"
-          fi
+          SCHEMA_TARGET="prisma/schema"
 
           set +e
           DIFF_OUTPUT=$(npx prisma migrate diff \
