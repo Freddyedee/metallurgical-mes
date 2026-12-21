@@ -13,6 +13,12 @@
 - P-09: resuelta con Prisma ORM (`6.19.3`) y Prisma Migrate sobre PostgreSQL 17.
 - P-11: resuelta con Next.js App Router (Server Components + Server Actions), Composition Root modular server-only, cookie `HttpOnly` `mes_session`, `GetOwnProfile` y Playwright (Chromium).
 
+- Incremento completado: **M0.1 — Identidad y Control de Acceso** (`Gate G7` cerrada el 2026-12-19, commit `9fc0903ffaa87550255c64ff13e5087108937ac7`).
+- Fase activa autorizada: **Fase 0 (Base de Contratos y Paquetes Paralelos)** → habilita ejecución en paralelo de **M0 (`M0.2`/`M0.3`)** y las **4 Cajas de Negocio (`M1 reception`, `M2 plant`, `M3 balance`, `M4 commercial`)**.
+- Arquitectura paralela y depuración de RF: `docs/architecture/PARALLEL_MODULES_ARCHITECTURE.md` (v1.0).
+- Paquetes autocontenidos por módulo: `docs/module-packs/PACK-M1-RECEPTION.md`, `PACK-M2-PLANT.md`, `PACK-M3-BALANCE.md`, `PACK-M4-COMMERCIAL.md` y `PACK-M0-SYNC.md`.
+- Decisiones arquitectónicas aprobadas: `DA-001` a `DA-009` (`docs/architecture/DECISIONS.md`) + aprobación de `decimal.js` centralizada en `src/shared/decimal.ts`.
+
 ### Estado real de requisitos (distinción diseño / implementado / verificado)
 
 - **Implementados y verificados localmente:**

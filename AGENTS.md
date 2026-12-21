@@ -38,45 +38,60 @@ Decisiones aprobadas:
 - DA-006: organización interna mediante dominio, aplicación, puertos y adaptadores.
 - DA-007: RBAC con roles y permisos preestablecidos.
 - DA-008: catálogo de roles persistido y matriz de permisos definida en código.
+- DA-009: diseño evolutivo del esquema mediante migraciones con Prisma Migrate (`mes_migrator` vs. `mes_app`).
+
+Esquemas PostgreSQL por módulo:
+- `identity`, `configuration`, `audit` (M0.1 ya implementado + extensiones M0.3)
+- `master_data` (M0.2: RF-003, RF-004, RF-005)
+- `reception` (M1: RF-009, RF-012, RF-015, RF-017)
+- `plant` (M2: RF-018 a RF-024)
+- `balance` (M3: RF-025, RF-026, RF-028 a RF-031)
+- `commercial` (M4: RF-008, RF-032 a RF-037)
 
 Consultar la documentación arquitectónica vigente antes de modificar estas decisiones.
 
 No considerar aprobadas decisiones pendientes ni propuestas de diseño.
 
-## 4. Reglas de dependencia
+## 4. Reglas de dependencia y trabajo en paralelo ("Cajas Cerradas")
 
-- El dominio no depende de Next.js, React, PostgreSQL, Supabase ni servicios externos.
-- La aplicación coordina casos de uso mediante el dominio y los contratos correspondientes.
-- Los puertos definen contratos independientes de infraestructura.
-- Los adaptadores conectan tecnologías concretas con el núcleo.
-- La interfaz de usuario invoca casos de uso y no accede directamente a la persistencia privada.
-- Los módulos no dependen de los detalles internos de otros módulos.
-
+- El dominio no depende de Next.js, React, Prisma, PostgreSQL, Supabase ni servicios externos.
+- Única librería matemática compartida permitida en dominio y aplicación: `src/shared/decimal.ts` (respaldada por `decimal.js`). Prohibido usar aritmética flotante nativa (`number`) para cálculos de masas (TMH/TMS), leyes, recuperaciones, WLS o liquidaciones USD.
+- Los módulos se comunican exclusivamente mediante las interfaces y DTOs de `src/contracts/`. Prohibido importar archivos desde `src/modules/<otro-modulo>/` o consultar directamente tablas Prisma de otro esquema `@@schema`.
+- La interfaz de usuario (Server Components y Server Actions explícitas en `src/app/`) invoca casos de uso vía `src/infrastructure/composition/<modulo>.ts` y nunca accede a Prisma ni construye el actor desde el cliente.
+- **Aislamiento de archivos en ramas paralelas:** un agente asignado a un módulo solo puede crear o editar archivos dentro de:
+  - `src/modules/<su-modulo>/`
+  - `src/infrastructure/composition/<su-modulo>.ts`
+  - `src/app/(authenticated)/<su-modulo>/`
+  - `tests/unit/<su-modulo>/`, `tests/integration/<su-modulo>/`, `tests/e2e/<su-modulo>/`
+- **Archivos protegidos (prohibido editar sin PR acordado por el equipo):** `src/contracts/*`, `src/shared/*`, `src/modules/identity/*`, `package.json` y `prisma/migrations/*` ajenas. Las migraciones Prisma de un módulo se integran en PRs pequeños tras `git pull` de `main`.
 La existencia de una carpeta no justifica introducir componentes o abstracciones innecesarias.
 
 ## 5. Entorno tecnológico
+Tecnologías aprobadas (`package.json`):
 
-Tecnologías de referencia:
+- Next.js `16.5.1` (App Router: Server Components + Server Actions, sin API REST para mutaciones UI) y TypeScript.
+- React `19.3.1` y Tailwind CSS `4.3.3`.
+- PostgreSQL 17 (Docker: dev `:5432`, test `:5433`) y Prisma `6.19.3`.
+- `decimal.js` (centralizada en `src/shared/decimal.ts`).
+- Vitest `5.1.2` y Playwright (Chromium).
+- Git, GitHub y Vercel.
 
-- Next.js y TypeScript.
-- Tailwind CSS.
-- PostgreSQL.
-- Vitest.
-- Git y GitHub.
-- Vercel.
+Inspeccionar las dependencias y configuraciones reales del repositorio antes de asumir versiones o herramientas instaladas. No instalar nuevas dependencias sin autorización humana expresa.
 
-Inspeccionar las dependencias y configuraciones reales del repositorio antes de asumir versiones o herramientas instaladas.
-
-No instalar nuevas dependencias sin justificar su necesidad y obtener autorización cuando corresponda.
-
-## 6. Fuentes documentales
+## 6. Fuentes documentales y orden de precedencia
 
 Antes de trabajar:
 
+  Leer este `AGENTS.md` y `docs/PROJECT_STATUS.md` y `REPOSITORY_LAYOUT.md`.
 1. Consultar el estado vigente del proyecto.
 2. Identificar el requisito funcional y caso de uso correspondiente.
 3. Leer el plan técnico del módulo afectado.
 4. Consultar las decisiones arquitectónicas aplicables.
+
+5. Leer el paquete oficial del módulo asignado en `docs/module-packs/PACK-MX-*.md`.
+6. Consultar `docs/architecture/DECISIONS.md` y los contratos en `src/contracts/`.
+
+**Regla de precedencia:** los paquetes `docs/module-packs/PACK-MX-*.md` contienen los requisitos funcionales **auditados y depurados** que rigen la implementación actual. `docs/context/PROJECT_ANALYSIS.md` se conserva como referencia histórica de Actividades 1–8; **nunca** implementar funcionalidades descartadas en el paquete del módulo (por ejemplo, tolvas, doble pesaje, cuarentenas de entrada, importación CSV/JSON de laboratorio, banderas `ALLOW_MANUAL_WEIGHT`, estado `PENDIENTE_CIERRE` o *bypass* en planta) aunque aparezcan en el análisis histórico.
 
 Plan del módulo de Identidad y Control de Acceso:
 
@@ -90,7 +105,10 @@ Si una fuente no está disponible o existe una contradicción, comunicarlo. No i
 
 Antes de modificar código:
 
-- Inspeccionar el estado real del repositorio.
+- Inspeccionar el estado real del repositorio (`git status`, rama, contratos existentes).
+- Confirmar que los archivos a tocar pertenecen exclusivamente a la caja asignada.
+- Presentar propuesta técnica breve si existe una decisión de diseño o cambio de contrato.
+
 - Identificar el alcance autorizado.
 - Revisar los requisitos y decisiones aplicables.
 - Presentar una propuesta técnica cuando exista una decisión significativa.
@@ -99,21 +117,27 @@ Antes de modificar código:
 
 Durante la implementación:
 
+- Seguir el orden *inside-out*: dominio + tests unitarios → aplicación + dobles en memoria → adaptadores Prisma + tests de integración → Server Actions y UI.
+- Trabajar exclusivamente sobre el alcance del `PACK-MX-*.md` asignado.
+- Mantener inglés en código/identificadores y español en la interfaz de usuario.
+- No modificar arquitectura, seguridad, contratos ni esquemas ajenos sin autorización.
+
 - Trabajar exclusivamente sobre la tarea autorizada.
 - Preservar el código y los cambios existentes.
 - Evitar sobreingeniería.
 - Mantener la trazabilidad con los requisitos.
 - Aplicar principios de ingeniería de software según necesidades concretas.
-- No modificar arquitectura, seguridad, contratos o esquemas sin autorización.
 
 Después de implementar:
 
-- Identificar los archivos modificados.
+- Ejecutar `npm run test:unit`, `npm run typecheck`, `npm run lint`, `npm run build` (y `npm run test:integration` si hubo persistencia).
+- Informar archivos modificados, resultados reales de comandos y limitaciones.
+- No aprobar automáticamente el cierre ni fusionar sin revisión humana.
+
 - Justificar las decisiones tomadas.
 - Ejecutar las comprobaciones y pruebas correspondientes.
-- Informar los resultados reales y las limitaciones.
 - Presentar evidencia para la revisión humana.
-- No avanzar automáticamente a la siguiente etapa.
+
 
 ## 8. Calidad y verificación
 
