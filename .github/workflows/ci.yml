@@ -1,0 +1,274 @@
+# =============================================================================
+# CI — MES Metalúrgico v1.0 (WP-0.7a)
+# =============================================================================
+# Arquitectura del pipeline (jobs desacoplados en paralelo):
+#
+# 1. `static-and-unit` (sin PostgreSQL):
+#    Valida esquema Prisma, genera cliente y tipos Next.js, ejecuta `tsc --noEmit`,
+#    ESLint, `check:architecture`, pruebas unitarias y `next build`. Da feedback
+#    inmediato al desarrollador incluso cuando su PR aún no tiene migración oficial.
+#
+# 2. `database-and-integration` (en paralelo con `static-and-unit`):
+#    Levanta PostgreSQL 17 inicializado con `01-init-roles-and-schemas.sh`
+#    (roles `mes_migrator` y `mes_app`), aplica migraciones oficiales sobre
+#    `metallurgical_mes_test`, corre pruebas de integración y verifica con
+#    `prisma migrate diff` (contra una BD shadow dedicada) que `prisma/migrations/`
+#    esté sincronizado con el esquema vigente.
+#
+# 3. `e2e` (bajo demanda o en `push` a `main`):
+#    Corre Playwright sobre build productivo únicamente al fusionar en `main`
+#    o cuando el PR tiene la etiqueta `run-e2e`.
+#
+# Protocolo de aviso al Guardián (`freddy`, D-08 / §8.2):
+# - Las ramas de feature NO suben archivos dentro de `prisma/migrations/`.
+# - Cuando un PR modifica `prisma/schema`, el paso `migrate diff` de
+#   `database-and-integration` emite un `::warning::` formal para el Guardián y
+#   falla intencionalmente para impedir fusionar cambios de esquema sin migración.
+# - El Guardián revisa el esquema, genera la migración oficial (con triggers de
+#   inmutabilidad, `REVOKE UPDATE` y `GRANT`s) y sube ese último commit al PR.
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+
+jobs:
+  static-and-unit:
+    name: Static Analysis, Unit Tests & Build
+    runs-on: ubuntu-latest
+    env:
+      # URLs dummy sintácticamente válidas (sin conexión ni secretos reales)
+      # requeridas por `prisma validate` y `next build`.
+      DATABASE_URL: "postgresql://ci_dummy_app:ci_dummy_only@127.0.0.1:5432/metallurgical_mes_ci_dummy?schema=identity"
+      MIGRATION_DATABASE_URL: "postgresql://ci_dummy_migrator:ci_dummy_only@127.0.0.1:5432/metallurgical_mes_ci_dummy?schema=identity"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Generate Next.js route types
+        run: npx next typegen
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Check hexagonal architecture & schema isolation
+        run: npm run check:architecture
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Build Next.js production bundle
+        run: npm run build
+
+  database-and-integration:
+    name: PostgreSQL 17, Migrations & Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: metallurgical_mes_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_pg_admin_ephemeral
+        ports:
+          - "5433:5432"
+        options: >-
+          --health-cmd="pg_isready -U postgres -d metallurgical_mes_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      # Separación estricta dev (5432 / *_dev) vs test (5433 / *_test) conforme a
+      # `tests/integration/postgres-test-guard.ts` (sin colisión de nombre ni puerto).
+      DATABASE_URL: "postgresql://mes_app:ci_dev_app_unused@127.0.0.1:5432/metallurgical_mes_dev?schema=identity"
+      MIGRATION_DATABASE_URL: "postgresql://mes_migrator:ci_dev_migrator_unused@127.0.0.1:5432/metallurgical_mes_dev?schema=identity"
+      TEST_DATABASE_URL: "postgresql://mes_app:ci_test_app_ephemeral@127.0.0.1:5433/metallurgical_mes_test?schema=identity"
+      TEST_MIGRATION_DATABASE_URL: "postgresql://mes_migrator:ci_test_migrator_ephemeral@127.0.0.1:5433/metallurgical_mes_test?schema=identity"
+      SHADOW_DATABASE_URL: "postgresql://mes_migrator:ci_test_migrator_ephemeral@127.0.0.1:5433/metallurgical_mes_shadow?schema=identity"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Initialize PostgreSQL roles, schemas and shadow database
+        env:
+          PGHOST: "127.0.0.1"
+          PGPORT: "5433"
+          PGPASSWORD: "ci_pg_admin_ephemeral"
+          POSTGRES_USER: "postgres"
+          POSTGRES_DB: "metallurgical_mes_test"
+          APP_MIGRATOR_USER: "mes_migrator"
+          APP_MIGRATOR_PASSWORD: "ci_test_migrator_ephemeral"
+          APP_RUNTIME_USER: "mes_app"
+          APP_RUNTIME_PASSWORD: "ci_test_app_ephemeral"
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y postgresql-client
+          fi
+          tr -d '\r' < docker/postgres/init/01-init-roles-and-schemas.sh | sh
+          psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+            -c "CREATE DATABASE metallurgical_mes_shadow OWNER ${APP_MIGRATOR_USER};"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Deploy official migrations on test database
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          MIGRATION_DATABASE_URL: ${{ env.TEST_MIGRATION_DATABASE_URL }}
+        run: npm run db:migrate:deploy
+
+      # TODO(WP-0.1b): Activar verificación de idempotencia del seed demo cuando se incorpore `db:seed:demo`:
+      # - name: Run demo seed (WP-0.1b)
+      #   env:
+      #     DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      #     MIGRATION_DATABASE_URL: ${{ env.TEST_MIGRATION_DATABASE_URL }}
+      #   run: npm run db:seed:demo
+
+      - name: Run PostgreSQL integration tests
+        run: npm run test:integration
+
+      - name: Verify Prisma migrations are in sync (Guardian signal)
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -d "prisma/schema" ]; then
+            SCHEMA_TARGET="prisma/schema"
+          else
+            SCHEMA_TARGET="prisma/schema.prisma"
+          fi
+
+          set +e
+          DIFF_OUTPUT=$(npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel "$SCHEMA_TARGET" \
+            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --exit-code 2>&1)
+          DIFF_EXIT=$?
+          set -e
+
+          if [ "$DIFF_EXIT" -eq 0 ]; then
+            echo "Sincronización verificada: prisma/migrations/ coincide con $SCHEMA_TARGET."
+            exit 0
+          fi
+
+          echo "$DIFF_OUTPUT"
+
+          if [ "$DIFF_EXIT" -eq 2 ]; then
+            echo "::warning title=Revisión requerida del Guardián (Freddy)::Se detectaron cambios en el esquema de BD ($SCHEMA_TARGET) sin migración oficial en prisma/migrations/. Esto es el comportamiento esperado en ramas de feature (los desarrolladores no suben archivos en prisma/migrations/). El Guardián (freddy) debe revisar el esquema y generar la migración oficial (incluyendo triggers de inmutabilidad, REVOKE UPDATE y GRANTs) antes de aprobar el merge."
+            exit 1
+          fi
+
+          echo "::error title=Error en prisma migrate diff::No se pudo verificar la sincronización entre prisma/migrations/ y $SCHEMA_TARGET (código $DIFF_EXIT)."
+          exit "$DIFF_EXIT"
+
+  e2e:
+    name: Playwright E2E Tests
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: metallurgical_mes_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_pg_admin_ephemeral
+        ports:
+          - "5433:5432"
+        options: >-
+          --health-cmd="pg_isready -U postgres -d metallurgical_mes_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: "postgresql://mes_app:ci_dev_app_unused@127.0.0.1:5432/metallurgical_mes_dev?schema=identity"
+      MIGRATION_DATABASE_URL: "postgresql://mes_migrator:ci_dev_migrator_unused@127.0.0.1:5432/metallurgical_mes_dev?schema=identity"
+      TEST_DATABASE_URL: "postgresql://mes_app:ci_test_app_ephemeral@127.0.0.1:5433/metallurgical_mes_test?schema=identity"
+      TEST_MIGRATION_DATABASE_URL: "postgresql://mes_migrator:ci_test_migrator_ephemeral@127.0.0.1:5433/metallurgical_mes_test?schema=identity"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Initialize PostgreSQL roles and schemas
+        env:
+          PGHOST: "127.0.0.1"
+          PGPORT: "5433"
+          PGPASSWORD: "ci_pg_admin_ephemeral"
+          POSTGRES_USER: "postgres"
+          POSTGRES_DB: "metallurgical_mes_test"
+          APP_MIGRATOR_USER: "mes_migrator"
+          APP_MIGRATOR_PASSWORD: "ci_test_migrator_ephemeral"
+          APP_RUNTIME_USER: "mes_app"
+          APP_RUNTIME_PASSWORD: "ci_test_app_ephemeral"
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y postgresql-client
+          fi
+          tr -d '\r' < docker/postgres/init/01-init-roles-and-schemas.sh | sh
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Deploy official migrations on test database
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          MIGRATION_DATABASE_URL: ${{ env.TEST_MIGRATION_DATABASE_URL }}
+        run: npm run db:migrate:deploy
+
+      # TODO(WP-0.1b): Activar `npm run db:seed:demo` cuando se agregue en WP-0.1b.
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build Next.js production bundle
+        run: npm run build
+
+      - name: Run Playwright E2E suite
+        run: npm run test:e2e
