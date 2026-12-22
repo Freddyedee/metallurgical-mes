@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   BalanceModel,
   CatalogStatus,
@@ -708,12 +707,12 @@ async function runSeedCli(): Promise<void> {
 }
 
 function isDirectSeedExecution(): boolean {
-  if (!process.argv[1]) {
+  const entry = process.argv[1];
+  if (!entry) {
     return false;
   }
-  const currentFile = path.resolve(fileURLToPath(import.meta.url));
-  const invokedFile = path.resolve(process.argv[1]);
-  return currentFile.toLowerCase() === invokedFile.toLowerCase();
+  const normalized = path.resolve(entry).split(path.sep).join("/").toLowerCase();
+  return normalized.endsWith("/prisma/seed.ts");
 }
 
 if (isDirectSeedExecution()) {
