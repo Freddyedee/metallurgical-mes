@@ -1,0 +1,27 @@
+// ============================================================================
+// Prisma base configuration — MES Metalúrgico v1.0 (WP-0.1a)
+// Propietario: Guardián (`freddy`, D-08)
+//
+// Este archivo contiene exclusivamente `generator` y `datasource`.
+// Los modelos y enumeraciones viven en el archivo `.prisma` de su esquema lógico
+// (regla R2 de `scripts/check-architecture.ts`).
+//
+// Convención obligatoria de tipos lógicos decimales (`docs/conventions.md` §2):
+//   - MASS_T    -> Decimal @db.Decimal(16, 4)  | TMH, TMS, toneladas de metal fino
+//   - WEIGH_T   -> Decimal @db.Decimal(12, 2)  | Peso bruto y tara en báscula (RF-009)
+//   - GRADE     -> Decimal @db.Decimal(14, 6)  | Leyes en unidad base (%, g/t, ppm)
+//   - PERCENT   -> Decimal @db.Decimal(9, 4)   | Humedad, % sólidos, tolerancias, umbrales
+//   - MONEY_USD -> Decimal @db.Decimal(18, 4)  | Importes comerciales en USD
+//   - SIGMA     -> Decimal @db.Decimal(14, 8)  | Desviaciones estándar instrumentales (σ_j)
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("MIGRATION_DATABASE_URL")
+  schemas   = ["identity", "configuration", "audit", "master_data", "reception", "operations", "balance", "commercial", "integration"]
+}

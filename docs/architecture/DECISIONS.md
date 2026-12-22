@@ -78,6 +78,8 @@ Este documento consolida el registro vigente de decisiones arquitectónicas del 
 
 **Consecuencia:** el módulo comercial será responsable de los contratos de suministro. Recepción podrá consultar su vigencia y condiciones mediante contratos de comunicación, pero no modificarlos directamente.
 
+> **Enmienda formal (Sprint 0 — 2026-12-21):** Se enmienda la consecuencia anterior respecto a la propiedad de los contratos de suministro: **`RF-008` (`SupplyContract`, contratos de suministro de mineral)** queda asignado al módulo **`reception` (Subsistema S1, esquema `reception`)** en lugar de `commercial` (S4), para mantener consistencia con `docs/Sprint-0/02_Especificacion_Software_MES_V1.md`, el catálogo congelado de `src/modules/identity/domain/permissions.ts` (`reception.contracts.manage`, otorgado a `COMMERCIAL_OFFICER` / `ACT-08`) y el balance de carga entre S1 y S4.
+
 ---
 
 ## DA-005 — Independencia tecnológica del dominio

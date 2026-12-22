@@ -1,0 +1,93 @@
+# =============================================================================
+# CODEOWNERS — MES Metalúrgico v1.0 (WP-0.7b)
+# =============================================================================
+# IMPORTANTE: Antes de activar "Require review from Code Owners" en la rama
+# `main`, reemplazar los placeholders por los handles reales de GitHub:
+#   - @GUARDIAN  -> guardián del repositorio (freddy, D-08)
+#   - @DEV1      -> responsable S1 (reception)
+#   - @DEV2      -> responsable S2 (operations)
+#   - @DEV3      -> responsable S3 (balance)
+#   - @DEV4      -> responsable S4 (commercial)
+#
+# Sintaxis GitHub CODEOWNERS: una ruta por línea; prevalece la última regla
+# coincidente ("last match wins"). Por eso cada `ports/inbound/` se declara
+# después de la carpeta general de su módulo.
+#
+# Nota: Actualmente `prisma/seeds/` no existe; todas las semillas residen en
+# `/prisma/seed.ts` (propiedad de @GUARDIAN). Si más adelante se dividen en
+# archivos por módulo bajo `prisma/seeds/`, se añadirán aquí sus entradas.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Archivos compartidos e infraestructura común (@GUARDIAN)
+# -----------------------------------------------------------------------------
+/src/shared/                                        @GUARDIAN
+/src/modules/audit/                                 @GUARDIAN
+/src/modules/identity/domain/permissions.ts         @GUARDIAN
+/src/app/_shared/                                   @GUARDIAN
+/src/app/_server/                                   @GUARDIAN
+/src/components/layout/navigation.ts                @GUARDIAN
+/prisma/schema/base.prisma                          @GUARDIAN
+/prisma/schema/master-data.prisma                   @GUARDIAN
+/prisma/schema/configuration.prisma                 @GUARDIAN
+/prisma/schema/identity.prisma                      @GUARDIAN
+/prisma/schema/audit.prisma                         @GUARDIAN
+/prisma/schema/integration.prisma                   @GUARDIAN
+/prisma/migrations/                                 @GUARDIAN
+/prisma/seed.ts                                     @GUARDIAN
+/prisma.config.ts                                   @GUARDIAN
+/docker/                                            @GUARDIAN
+/.github/                                           @GUARDIAN
+/scripts/                                           @GUARDIAN
+/package.json                                       @GUARDIAN
+/package-lock.json                                  @GUARDIAN
+/src/infrastructure/composition/adapter-mode.ts     @GUARDIAN
+
+# -----------------------------------------------------------------------------
+# Módulos transversales y composición transversal (@GUARDIAN)
+# -----------------------------------------------------------------------------
+/src/modules/integration/                           @GUARDIAN
+/src/infrastructure/composition/integration.ts      @GUARDIAN
+/src/modules/master-data/                           @GUARDIAN
+/src/infrastructure/composition/master-data.ts      @GUARDIAN
+/src/modules/configuration/                         @GUARDIAN
+/src/infrastructure/composition/configuration.ts    @GUARDIAN
+/src/infrastructure/composition/audit.ts            @GUARDIAN
+/src/infrastructure/composition/identity.ts         @GUARDIAN
+/src/app/(authenticated)/admin/                     @GUARDIAN
+
+# -----------------------------------------------------------------------------
+# S1 — Reception (@DEV1; propiedad dual en ports/inbound/)
+# -----------------------------------------------------------------------------
+/src/modules/reception/                             @DEV1
+/src/modules/reception/ports/inbound/               @DEV1 @GUARDIAN
+/src/app/(authenticated)/reception/                 @DEV1
+/src/infrastructure/composition/reception.ts        @DEV1
+/prisma/schema/reception.prisma                     @DEV1
+
+# -----------------------------------------------------------------------------
+# S2 — Operations (@DEV2; propiedad dual en ports/inbound/)
+# -----------------------------------------------------------------------------
+/src/modules/operations/                            @DEV2
+/src/modules/operations/ports/inbound/              @DEV2 @GUARDIAN
+/src/app/(authenticated)/operations/                @DEV2
+/src/infrastructure/composition/operations.ts       @DEV2
+/prisma/schema/operations.prisma                    @DEV2
+
+# -----------------------------------------------------------------------------
+# S3 — Balance (@DEV3; propiedad dual en ports/inbound/)
+# -----------------------------------------------------------------------------
+/src/modules/balance/                               @DEV3
+/src/modules/balance/ports/inbound/                 @DEV3 @GUARDIAN
+/src/app/(authenticated)/balance/                   @DEV3
+/src/infrastructure/composition/balance.ts          @DEV3
+/prisma/schema/balance.prisma                       @DEV3
+
+# -----------------------------------------------------------------------------
+# S4 — Commercial (@DEV4; propiedad dual en ports/inbound/)
+# -----------------------------------------------------------------------------
+/src/modules/commercial/                            @DEV4
+/src/modules/commercial/ports/inbound/              @DEV4 @GUARDIAN
+/src/app/(authenticated)/commercial/                @DEV4
+/src/infrastructure/composition/commercial.ts       @DEV4
+/prisma/schema/commercial.prisma                    @DEV4

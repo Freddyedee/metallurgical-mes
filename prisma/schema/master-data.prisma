@@ -1,0 +1,319 @@
+// ============================================================================
+// Esquema lógico: `master_data` — Catálogos Maestros de Planta (M 0.2 / RF-003–RF-005)
+// Propietario: Guardián (`freddy`, D-08)
+//
+// Regla R2 (P2): únicamente relaciones internas dentro de `master-data.prisma`.
+// Ninguna relación cruza hacia otro esquema.
+// ============================================================================
+
+enum SupplierEntityStatus {
+  ACTIVO
+  INACTIVO
+  SUSPENDIDO
+
+  @@map("supplier_entity_status")
+  @@schema("master_data")
+}
+
+enum CatalogStatus {
+  ACTIVO
+  INACTIVO
+
+  @@map("catalog_status")
+  @@schema("master_data")
+}
+
+enum InfrastructureStatus {
+  ACTIVO
+  EN_MANTENIMIENTO
+  INACTIVO
+
+  @@map("infrastructure_status")
+  @@schema("master_data")
+}
+
+enum ChemicalElementClassification {
+  METAL_VALIOSO
+  IMPUREZA_PENALIZABLE
+
+  @@map("chemical_element_classification")
+  @@schema("master_data")
+}
+
+enum ChemicalElementUnit {
+  PERCENT @map("%")
+  G_PER_T @map("g/t")
+  PPM     @map("ppm")
+
+  @@map("chemical_element_unit")
+  @@schema("master_data")
+}
+
+enum OreClassification {
+  SUPERFICIAL_OXIDOS
+  PROFUNDA_SULFUROS
+
+  @@map("ore_classification")
+  @@schema("master_data")
+}
+
+enum ProcessRoute {
+  FLOTACION
+  LIXIVIACION
+
+  @@map("process_route")
+  @@schema("master_data")
+}
+
+enum ReagentStage {
+  LIXIVIACION
+  FLOTACION
+  REGULACION_PH
+  ESPESAMIENTO
+
+  @@map("reagent_stage")
+  @@schema("master_data")
+}
+
+enum ReagentUnit {
+  G_PER_T   @map("g/t")
+  KG_PER_H  @map("kg/h")
+  L_PER_MIN @map("L/min")
+
+  @@map("reagent_unit")
+  @@schema("master_data")
+}
+
+enum ThickenerStream {
+  CONCENTRADO
+  FILTRO
+  RELAVES
+
+  @@map("thickener_stream")
+  @@schema("master_data")
+}
+
+enum BalanceModel {
+  TWO_PRODUCTS   @map("2_PRODUCTOS")
+  THREE_PRODUCTS @map("3_PRODUCTOS")
+
+  @@map("balance_model")
+  @@schema("master_data")
+}
+
+// ----------------------------------------------------------------------------
+// RF-003 — Proveedores mineros y flota autorizada
+// ----------------------------------------------------------------------------
+
+model Mine {
+  id         String               @id @default(uuid()) @db.Uuid
+  code       String               @unique @db.VarChar(64)
+  legalName  String               @map("legal_name") @db.VarChar(255)
+  concession String               @db.VarChar(255)
+  status     SupplierEntityStatus @default(ACTIVO)
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  drivers  Driver[]
+  vehicles Vehicle[]
+
+  @@map("mines")
+  @@schema("master_data")
+}
+
+model Driver {
+  id             String               @id @default(uuid()) @db.Uuid
+  documentNumber String               @unique @map("document_number") @db.VarChar(64)
+  fullName       String               @map("full_name") @db.VarChar(255)
+  mineId         String               @map("mine_id") @db.Uuid
+  status         SupplierEntityStatus @default(ACTIVO)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  mine Mine @relation(fields: [mineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([mineId, status], map: "idx_drivers_mine_status")
+  @@map("drivers")
+  @@schema("master_data")
+}
+
+model Vehicle {
+  id                String               @id @default(uuid()) @db.Uuid
+  plate             String               @unique @db.VarChar(32)
+  mineId            String               @map("mine_id") @db.Uuid
+  maxLegalCapacityT Decimal              @map("max_legal_capacity_t") @db.Decimal(12, 2) // WEIGH_T
+  referenceTareT    Decimal              @map("reference_tare_t") @db.Decimal(12, 2) // WEIGH_T
+  status            SupplierEntityStatus @default(ACTIVO)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  mine Mine @relation(fields: [mineId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([mineId, status], map: "idx_vehicles_mine_status")
+  @@map("vehicles")
+  @@schema("master_data")
+}
+
+// ----------------------------------------------------------------------------
+// RF-004 — Elementos químicos, tipos de mineral y reactivos
+// ----------------------------------------------------------------------------
+
+model ChemicalElement {
+  id             String                        @id @default(uuid()) @db.Uuid
+  symbol         String                        @unique @db.VarChar(16)
+  name           String                        @db.VarChar(128)
+  classification ChemicalElementClassification
+  baseUnit       ChemicalElementUnit           @map("base_unit")
+  minRange       Decimal                       @map("min_range") @db.Decimal(14, 6) // GRADE
+  maxRange       Decimal                       @map("max_range") @db.Decimal(14, 6) // GRADE
+  status         CatalogStatus                 @default(ACTIVO)
+  createdAt      DateTime                      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  oreTypeElements       OreTypeElement[]
+  concentrateWarehouses ConcentrateWarehouse[]
+
+  @@map("chemical_elements")
+  @@schema("master_data")
+}
+
+model OreType {
+  id             String            @id @default(uuid()) @db.Uuid
+  code           String            @unique @db.VarChar(64)
+  name           String            @db.VarChar(128)
+  classification OreClassification
+  processRoute   ProcessRoute      @map("process_route")
+  status         CatalogStatus     @default(ACTIVO)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  elements OreTypeElement[]
+
+  @@map("ore_types")
+  @@schema("master_data")
+}
+
+model OreTypeElement {
+  oreTypeId         String @map("ore_type_id") @db.Uuid
+  chemicalElementId String @map("chemical_element_id") @db.Uuid
+
+  oreType         OreType         @relation(fields: [oreTypeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  chemicalElement ChemicalElement @relation(fields: [chemicalElementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([oreTypeId, chemicalElementId])
+  @@map("ore_type_elements")
+  @@schema("master_data")
+}
+
+model Reagent {
+  id               String        @id @default(uuid()) @db.Uuid
+  code             String        @unique @db.VarChar(64)
+  name             String        @db.VarChar(128)
+  stage            ReagentStage
+  baseUnit         ReagentUnit   @map("base_unit")
+  maxPhysicalLimit Decimal       @map("max_physical_limit") @db.Decimal(14, 6) // GRADE
+  status           CatalogStatus @default(ACTIVO)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  circuits ProcessCircuitReagent[]
+
+  @@map("reagents")
+  @@schema("master_data")
+}
+
+// ----------------------------------------------------------------------------
+// RF-005 — Infraestructura física y circuitos de planta
+// ----------------------------------------------------------------------------
+
+model ProcessCircuit {
+  id           String               @id @default(uuid()) @db.Uuid
+  code         String               @unique @db.VarChar(64)
+  name         String               @db.VarChar(128)
+  processRoute ProcessRoute         @map("process_route")
+  balanceModel BalanceModel         @map("balance_model")
+  status       InfrastructureStatus @default(ACTIVO)
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  thickeners ProcessCircuitThickener[]
+  reagents   ProcessCircuitReagent[]
+
+  @@map("process_circuits")
+  @@schema("master_data")
+}
+
+model Stockpile {
+  id             String               @id @default(uuid()) @db.Uuid
+  code           String               @unique @db.VarChar(64)
+  zone           String               @db.VarChar(128)
+  processRoute   ProcessRoute         @map("process_route")
+  maxCapacityTms Decimal              @map("max_capacity_tms") @db.Decimal(16, 4) // MASS_T
+  status         InfrastructureStatus @default(ACTIVO)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("stockpiles")
+  @@schema("master_data")
+}
+
+model Thickener {
+  id              String               @id @default(uuid()) @db.Uuid
+  code            String               @unique @db.VarChar(64)
+  name            String               @db.VarChar(128)
+  stream          ThickenerStream
+  includeInDeltaI Boolean              @default(true) @map("include_in_delta_i")
+  diameterM       Decimal              @map("diameter_m") @db.Decimal(12, 4)
+  cylinderHeightM Decimal              @map("cylinder_height_m") @db.Decimal(12, 4)
+  coneHeightM     Decimal              @map("cone_height_m") @db.Decimal(12, 4)
+  maxBedHeightM   Decimal              @map("max_bed_height_m") @db.Decimal(12, 4)
+  maxTorquePct    Decimal              @map("max_torque_pct") @db.Decimal(9, 4) // PERCENT
+  status          InfrastructureStatus @default(ACTIVO)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  circuits ProcessCircuitThickener[]
+
+  @@map("thickeners")
+  @@schema("master_data")
+}
+
+model ConcentrateWarehouse {
+  id               String               @id @default(uuid()) @db.Uuid
+  code             String               @unique @db.VarChar(64)
+  warehouseName    String               @map("warehouse_name") @db.VarChar(128)
+  primaryElementId String               @map("primary_element_id") @db.Uuid
+  maxCapacityTms   Decimal              @map("max_capacity_tms") @db.Decimal(16, 4) // MASS_T
+  status           InfrastructureStatus @default(ACTIVO)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  primaryElement ChemicalElement @relation(fields: [primaryElementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("concentrate_warehouses")
+  @@schema("master_data")
+}
+
+model ProcessCircuitThickener {
+  circuitId   String @map("circuit_id") @db.Uuid
+  thickenerId String @map("thickener_id") @db.Uuid
+
+  circuit   ProcessCircuit @relation(fields: [circuitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  thickener Thickener      @relation(fields: [thickenerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([circuitId, thickenerId])
+  @@map("process_circuit_thickeners")
+  @@schema("master_data")
+}
+
+model ProcessCircuitReagent {
+  circuitId String @map("circuit_id") @db.Uuid
+  reagentId String @map("reagent_id") @db.Uuid
+
+  circuit ProcessCircuit @relation(fields: [circuitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reagent Reagent        @relation(fields: [reagentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([circuitId, reagentId])
+  @@map("process_circuit_reagents")
+  @@schema("master_data")
+}

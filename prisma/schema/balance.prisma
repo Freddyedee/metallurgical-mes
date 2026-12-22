@@ -1,0 +1,6 @@
+// ============================================================================
+// Esquema lógico: `balance` — Subsistema 3 (Balance y Reconciliación Metalúrgica)
+// Propietario: @DEV3
+// Reservado para desarrollo paralelo (WP-0.1b).
+// Todos los modelos y enums definidos aquí deben declarar `@@schema("balance")`.
+// ============================================================================

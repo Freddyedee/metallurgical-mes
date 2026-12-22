@@ -1,8 +1,9 @@
 /**
- * Definición declarativa de navegación del shell autenticado (E6-D32, E6-D33).
+ * Definición declarativa de navegación raíz del shell autenticado (E6-D32, E6-D33, WP-0.5).
  *
- * Incluye únicamente funciones implementadas en E6. La visibilidad se resuelve
- * en servidor reutilizando la política RBAC oficial sin generar eventos `ACCESS_DENIED`.
+ * Incluye las rutas de M 0.1 y únicamente las 6 rutas raíz de los módulos nuevos
+ * (las subpantallas viven en el `layout.tsx` de cada módulo). La visibilidad se
+ * resuelve en servidor reutilizando `canAccessPermission` sin generar `ACCESS_DENIED`.
  */
 import { canAccessPermission } from "@/app/_server/authorization";
 import type { AuthenticatedActorContext } from "@/modules/identity/application/context/authenticated-actor-context";
@@ -27,6 +28,30 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = Object.freeze([
     description: "Consulta de solo lectura de tus datos de cuenta y rol.",
   }),
   Object.freeze({
+    label: "Recepción",
+    href: "/reception",
+    description: "Recepción de mineral, pesaje en báscula, laboratorio de entrada y stockpiles.",
+    permission: "reception.records.view" as const,
+  }),
+  Object.freeze({
+    label: "Operaciones",
+    href: "/operations",
+    description: "Recetas metalúrgicas, turnos, ventanas bihorarias y producción de concentrado.",
+    permission: "operations.records.view" as const,
+  }),
+  Object.freeze({
+    label: "Balance metalúrgico",
+    href: "/balance",
+    description: "Cubicación WIP, pre-cierre, cálculo, reconciliación y aprobación de balances.",
+    permission: "balance.records.view" as const,
+  }),
+  Object.freeze({
+    label: "Comercial",
+    href: "/commercial",
+    description: "Certificación comercial, contratos, blending, despachos y valorización.",
+    permission: "commercial.records.view" as const,
+  }),
+  Object.freeze({
     label: "Usuarios",
     href: "/admin/users",
     description: "Alta, consulta y administración de cuentas de personal.",
@@ -37,6 +62,18 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = Object.freeze([
     href: "/admin/security",
     description: "Parámetros vigentes de bloqueo temporal por intentos fallidos.",
     permission: "security.policy.read" as const,
+  }),
+  Object.freeze({
+    label: "Datos maestros",
+    href: "/admin/master-data",
+    description: "Catálogos de proveedores, flota, elementos químicos, reactivos e infraestructura.",
+    permission: "master_data.catalog.view" as const,
+  }),
+  Object.freeze({
+    label: "Parámetros operativos",
+    href: "/admin/parameters",
+    description: "Parámetros versionados de turnos, tolerancias, umbrales y sigmas instrumentales.",
+    permission: "configuration.operational_params.view" as const,
   }),
 ]);
 

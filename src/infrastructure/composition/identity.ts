@@ -10,6 +10,7 @@ import { getSharedPrismaClient } from "@/infrastructure/database/prisma-client";
 import { PrismaTransactionRunner } from "@/infrastructure/database/prisma-transaction-runner";
 import { ConfigurationSecurityPolicyReaderAdapter } from "@/modules/configuration/adapters/outbound/configuration-security-policy-reader-adapter";
 import { PrismaSecurityPolicyReader } from "@/modules/configuration/adapters/outbound/prisma-security-policy-reader";
+import { IdentityAuditWriterAdapter } from "@/modules/identity/adapters/outbound/identity-audit-writer-adapter";
 import { PrismaLockoutStateRepository } from "@/modules/identity/adapters/outbound/prisma-lockout-state-repository";
 import { PrismaSessionService } from "@/modules/identity/adapters/outbound/prisma-session-service";
 import { PrismaUserRepository } from "@/modules/identity/adapters/outbound/prisma-user-repository";
@@ -59,7 +60,7 @@ export function getIdentityComposition(): IdentityComposition {
   const prisma = getSharedPrismaClient();
   const clock = new SystemClock();
   const transactionRunner = new PrismaTransactionRunner(prisma);
-  const auditWriter = getAuditWriter();
+  const auditWriter = new IdentityAuditWriterAdapter(getAuditWriter());
 
   const userRepository = new PrismaUserRepository(prisma);
   const lockoutStateRepository = new PrismaLockoutStateRepository(prisma);

@@ -1,0 +1,95 @@
+// ============================================================================
+// Esquema lógico: `configuration` — Gobernanza Técnica y Parámetros (M 0.1+)
+// Propietario: Guardián (`freddy`, D-08)
+// ============================================================================
+
+model SecurityPolicy {
+  id                     String   @id @default("security.lockout_policy") @db.VarChar(64)
+  maxFailedAttempts      Int      @map("max_failed_attempts")
+  lockoutDurationMinutes Int      @map("lockout_duration_minutes")
+  revision               Int      @default(1)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("security_policy")
+  @@schema("configuration")
+}
+
+// ----------------------------------------------------------------------------
+// M 0.3 — Parámetros operativos versionados e inmutables (RF-006, D-06)
+// Append-only: UPDATE y DELETE bloqueados por trigger genérico y privilegios.
+// ----------------------------------------------------------------------------
+
+enum SigmaKind {
+  ABSOLUTO
+  RELATIVO_PCT
+
+  @@map("sigma_kind")
+  @@schema("configuration")
+}
+
+model OperationalParameters {
+  id                           String   @id @default(uuid()) @db.Uuid
+  revision                     Int      @unique
+  effectiveFrom                DateTime @map("effective_from") @db.Timestamptz(3)
+  plantTimeZone                String   @default("America/Caracas") @map("plant_time_zone") @db.VarChar(64)
+  bihoraryPeriodMinutes        Int      @default(120) @map("bihorary_period_minutes")
+  dailyCutTime                 String   @default("06:00") @map("daily_cut_time") @db.VarChar(5)
+  unexplainedLossThresholdPct  Decimal  @map("unexplained_loss_threshold_pct") @db.Decimal(9, 4) // PERCENT
+  tareTolerancePct             Decimal  @map("tare_tolerance_pct") @db.Decimal(9, 4) // PERCENT
+  gradeDiscrepancyTolerancePct Decimal  @map("grade_discrepancy_tolerance_pct") @db.Decimal(9, 4) // PERCENT
+  underflowAssayMaxAgeHours    Int      @map("underflow_assay_max_age_hours")
+  commercialMoistureLimitPct   Decimal  @map("commercial_moisture_limit_pct") @db.Decimal(9, 4) // PERCENT
+  reason                       String   @db.Text
+  createdByUserId              String?  @map("created_by_user_id") @db.VarChar(128) // Referencia escalar a identity.users.id (sin @relation)
+  createdAt                    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  shifts             ShiftDefinition[]
+  impurityThresholds ImpurityThreshold[]
+  instrumentSigmas   InstrumentSigma[]
+
+  @@index([effectiveFrom], map: "idx_operational_parameters_effective_from")
+  @@map("operational_parameters")
+  @@schema("configuration")
+}
+
+model ShiftDefinition {
+  id                      String @id @default(uuid()) @db.Uuid
+  operationalParametersId String @map("operational_parameters_id") @db.Uuid
+  sequence                Int
+  name                    String @db.VarChar(64)
+  startTime               String @map("start_time") @db.VarChar(5)
+  durationMinutes         Int    @map("duration_minutes")
+
+  operationalParameters OperationalParameters @relation(fields: [operationalParametersId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([operationalParametersId, sequence])
+  @@map("shift_definitions")
+  @@schema("configuration")
+}
+
+model ImpurityThreshold {
+  id                      String  @id @default(uuid()) @db.Uuid
+  operationalParametersId String  @map("operational_parameters_id") @db.Uuid
+  elementSymbol           String  @map("element_symbol") @db.VarChar(16)
+  thresholdValue          Decimal @map("threshold_value") @db.Decimal(14, 6) // GRADE
+
+  operationalParameters OperationalParameters @relation(fields: [operationalParametersId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([operationalParametersId, elementSymbol])
+  @@map("impurity_thresholds")
+  @@schema("configuration")
+}
+
+model InstrumentSigma {
+  id                      String    @id @default(uuid()) @db.Uuid
+  operationalParametersId String    @map("operational_parameters_id") @db.Uuid
+  variableKey             String    @map("variable_key") @db.VarChar(64)
+  sigma                   Decimal   @db.Decimal(14, 8) // SIGMA
+  kind                    SigmaKind
+
+  operationalParameters OperationalParameters @relation(fields: [operationalParametersId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([operationalParametersId, variableKey])
+  @@map("instrument_sigmas")
+  @@schema("configuration")
+}

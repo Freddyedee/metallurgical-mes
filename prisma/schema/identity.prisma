@@ -1,24 +1,7 @@
-// Prisma schema — Módulo de Identidad y Control de Acceso (M0.1, E5)
+// ============================================================================
+// Esquema lógico: `identity` — Módulo de Identidad y Control de Acceso (M 0.1)
 // Propiedad lógica delimitada conforme a DA-003, DA-004, DA-008 y DA-009.
-// Tres esquemas lógicos en una única base de datos PostgreSQL 17:
-//   - identity: roles, users, user_credentials, user_lockout_states, user_sessions
-//   - configuration: security_policy
-//   - audit: audit_log
-
-generator client {
-  provider = "prisma-client-js"
-}
-
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-  directUrl = env("MIGRATION_DATABASE_URL")
-  schemas  = ["identity", "configuration", "audit"]
-}
-
-// ---------------------------------------------------------------------------
-// Esquema: identity
-// ---------------------------------------------------------------------------
+// ============================================================================
 
 model Role {
   code           String @id @db.VarChar(64)
@@ -94,44 +77,4 @@ model UserSession {
   @@index([userId, revokedAt, expiresAt], map: "idx_user_sessions_user_active")
   @@map("user_sessions")
   @@schema("identity")
-}
-
-// ---------------------------------------------------------------------------
-// Esquema: configuration
-// ---------------------------------------------------------------------------
-
-model SecurityPolicy {
-  id                     String   @id @default("security.lockout_policy") @db.VarChar(64)
-  maxFailedAttempts      Int      @map("max_failed_attempts")
-  lockoutDurationMinutes Int      @map("lockout_duration_minutes")
-  revision               Int      @default(1)
-  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  @@map("security_policy")
-  @@schema("configuration")
-}
-
-// ---------------------------------------------------------------------------
-// Esquema: audit (append-only; UPDATE y DELETE bloqueados por privilegios y trigger)
-// ---------------------------------------------------------------------------
-
-model AuditLog {
-  id               String   @id @db.VarChar(128)
-  occurredAt       DateTime @map("occurred_at") @db.Timestamptz(3)
-  actorId          String?  @map("actor_id") @db.VarChar(128)
-  actorRole        String?  @map("actor_role") @db.VarChar(64)
-  category         String   @db.VarChar(64)
-  module           String   @db.VarChar(64)
-  action           String   @db.VarChar(64)
-  targetId         String?  @map("target_id") @db.VarChar(128)
-  previousValue    Json?    @map("previous_value") @db.JsonB
-  newValue         Json?    @map("new_value") @db.JsonB
-  reason           String?  @db.Text
-  authorizationRef String?  @map("authorization_ref") @db.VarChar(128)
-
-  @@index([occurredAt], map: "idx_audit_log_occurred_at")
-  @@index([module, action], map: "idx_audit_log_module_action")
-  @@index([targetId], map: "idx_audit_log_target_id")
-  @@map("audit_log")
-  @@schema("audit")
 }

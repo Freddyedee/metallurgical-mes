@@ -1,0 +1,6 @@
+// ============================================================================
+// Esquema lógico: `commercial` — Subsistema 4 (Despacho Comercial y Valorización)
+// Propietario: @DEV4
+// Reservado para desarrollo paralelo (WP-0.1b).
+// Todos los modelos y enums definidos aquí deben declarar `@@schema("commercial")`.
+// ============================================================================
