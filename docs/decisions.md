@@ -1,4 +1,4 @@
-# Registro de Decisiones de Sprint 0 (D-01 a D-08)
+# Registro de Decisiones de Sprint 0 y Línea Base (D-01 a D-09)
 
 Este documento registra las decisiones operativas y técnicas confirmadas para Sprint 0 (habilitación de desarrollo paralelo sobre S1–S4), complementando las decisiones arquitectónicas estructurales `DA-001`–`DA-009` vigentes en [`docs/architecture/DECISIONS.md`](architecture/DECISIONS.md).
 
@@ -19,6 +19,7 @@ Este documento registra las decisiones operativas y técnicas confirmadas para S
 | **D-06** | Parámetros operativos y zona horaria | Versionados e inmutables (`revision`, `effectiveFrom`); `plantTimeZone = "America/Caracas"` | Confirmada |
 | **D-07** | Selección de adaptadores seeded | Solo dev/test vía `MES_ADAPTER_<MODULO>`; error fatal si `NODE_ENV=production` usa `seeded` | Confirmada |
 | **D-08** | Guardián de archivos compartidos | `freddy` | Confirmada |
+| **D-09** | Conciliación de Línea Base Funcional v1.1 y permisos en reserva | Simplificaciones S2/S3 sin alterar contratos ni BD; 3 permisos RBAC en reserva | Confirmada |
 
 ---
 
@@ -73,3 +74,24 @@ Este documento registra las decisiones operativas y técnicas confirmadas para S
 ### D-08 — Guardián del repositorio
 
 - **Decisión:** `freddy` es el responsable (guardián) de los archivos compartidos (`src/shared/`, `src/modules/audit/`, `permissions.ts`, `src/app/_shared/`, `src/app/_server/`, `navigation.ts`, `prisma/schema/base.prisma`, `master-data.prisma`, `configuration.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `docker/`, `.github/`, `scripts/`, `package.json`) y de la revisión de contratos y migraciones oficiales antes de su fusión a `main`.
+
+### D-09 — Conciliación de Línea Base Funcional v1.1 y permisos en reserva
+
+- **Principio de estabilidad:** Las simplificaciones funcionales de la Línea Base v1.1 en S2 y S3 no alteran ninguno de los 8 contratos inbound en `src/modules/*/ports/inbound/` ni el esquema congelado en `prisma/schema/` (`ProcessCircuit`, `Thickener.includeInDeltaI`, sin `plantContingencyMode`). `reception` (S1) conserva la propiedad exclusiva de los `stockpiles` y de la alimentación efectiva a molienda (`RF-017`), y `operations` (S2) mantiene la propiedad de `ConcentrateLot` y `WarehouseMovement` conforme a `D-05`.
+- **Captura manual como flujo principal:** Se ratifica el ingreso manual validado como flujo principal en todos los subsistemas (incluidos `RF-017` y `RF-025`), sin exigir telemetría ni banderas/etiquetas de contingencia; futuras integraciones de campo quedan cubiertas por el RNF de Interoperabilidad.
+- **Simplificaciones S2 (`RF-018`–`RF-024`):**
+  - `% pasante malla -200 Tyler` (`[0%, 100%]`) fijada como única métrica oficial de granulometría.
+  - Modelo `1 turno = 1 circuito` con no solapamiento por `(circuitId, franja horaria)`, 2 estados de turno (`ABIERTO`, `CERRADO`) y ventanas con sub-estados iniciales `PENDIENTE_OPERACION` y `PENDIENTE_CALIDAD`.
+  - Edición permitida a `ACT-04` (`RF-020`, `RF-024`) y `ACT-05` (`RF-021`) mientras el turno siga `ABIERTO`, congelada al pasar a `CERRADO`; se eliminan el ajuste conciliado posterior de `ACT-06`, el importador CSV/JSON y la cola formal/versionado de re-ensayos en v1.1.
+  - `RF-020` consume la alimentación/orden de *blending* de `RF-017` sin descontar directamente *stockpiles* (conservando el descuento físico en S1).
+  - Alertas (`RF-022`) con ciclo `ACTIVA` → `RESUELTA` evaluadas únicamente al guardar/editar en `RF-020`/`RF-021`, antiduplicación por `(windowId, variableName)` y despacho externo a n8n exclusivo para severidad `CRITICA`.
+  - Evento único `PARADA` (`RF-023`) acotado a la franja del turno sin solapamiento, bloqueo duro al cierre si existe alguna alerta `CRITICA` en `ACTIVA` y cierre definitivo exclusivo de `ACT-04`.
+- **Simplificaciones S3 (`RF-025`–`RF-029`):**
+  - Cubicación (`RF-025`) acotada a espesadores `CONCENTRADO` (`includeInDeltaI = true`) con un único método geométrico exacto (cono parcial / cono + cilindro, `h = 0 => 0`), editable por `ACT-06` hasta `BALANCE_CERTIFICADO`.
+  - Se conserva la numeración separada `RF-026`/`RF-027`; en `RF-026`, `EXC-18` bloquea indicando corriente y ley inconsistente sin cola formal de re-ensayos y las leyes de concentrado priorizan `RF-032` o usan `RF-021` (`PROVISIONAL`) sin bloquear S3 por pendientes de S4.
+  - En `RF-028`, `T_TMS` se trata siempre como variable libre (no medida) y se unifica la salida en `BALANCE_RECONCILIADO` (en `SIN_ALIMENTACION` omite iteraciones WLS preservando cuadre físico; ante no convergencia devuelve error técnico manteniendo `BALANCE_PRELIMINAR_CALCULADO`).
+  - En `RF-029`, se mantienen `BLOQUEADO_EXC17`, evaluación bilateral de `|D_%,i|`, disparo de `AlertaDesbalanceCriticoEvent` a n8n y prohibición de levantamiento unilateral por `ACT-06`, simplificando el expediente a una **Justificación Técnica Estructurada** (categoría de causa raíz, diagnóstico técnico obligatorio y referencia textual de evidencia).
+- **Permisos en reserva (RBAC congelado):** Para preservar estable el catálogo congelado de 8 roles y 57 permisos en `src/modules/identity/domain/permissions.ts` y sus pruebas RBAC, los siguientes 3 permisos se conservan **en reserva (sin uso en v1.1)**:
+  - `operations.shifts.close_supplementary`
+  - `operations.records.adjust`
+  - `operations.quality.request_reassay`
