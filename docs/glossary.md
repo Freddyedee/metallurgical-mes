@@ -1,4 +1,4 @@
-# Glosario Técnico y de Dominio (MES v1.0)
+# Glosario Técnico y de Dominio (MES v1.1)
 
 > **Regla D-04:** Los identificadores de código y base de datos se escriben en **inglés**. Los **literales de estado de negocio** y enumeraciones funcionales se conservan en **español**, exactamente tal como aparecen en `docs/Sprint-0/02_Especificacion_Software_MES_V1.md` (única fuente de verdad vinculante).
 
@@ -89,11 +89,12 @@
 
 | Entidad / campo | Literales oficiales | RF |
 |---|---|---|
-| Turno operativo | `ABIERTO`, `PENDIENTE_CIERRE`, `CERRADO` | RF-019, RF-023 |
-| Ventana bihoraria (sub-estados) | `PENDIENTE`, `OPERACION_CAPTURADA`, `CALIDAD_CERTIFICADA`, `JUSTIFICADA_PARADA` | RF-019–RF-023 |
+| Turno operativo | `ABIERTO`, `CERRADO` | RF-019, RF-023 |
+| Ventana bihoraria (sub-estados) | `PENDIENTE_OPERACION`, `PENDIENTE_CALIDAD`, `OPERACION_CAPTURADA`, `CALIDAD_CERTIFICADA`, `JUSTIFICADA_PARADA` | RF-019–RF-023 |
 | Severidad de alerta | `ADVERTENCIA`, `CRITICA` | RF-022 |
-| Ciclo de vida de alerta | `ACTIVA`, `ACUSADA`, `RESUELTA`, `TRASPASADA_RELEVO` | RF-022 |
-| Tipo de parada / condición | `PARADA_PROGRAMADA`, `PARADA_NO_PROGRAMADA`, `OPERACION_DEGRADADA_BYPASS` | RF-023 |
+| Ciclo de vida de alerta | `ACTIVA`, `RESUELTA` | RF-022 |
+| Tipo de parada | `PARADA` | RF-023 |
+| Métrica oficial de granulometría | `% pasante malla -200 Tyler` (`[0%, 100%]`) | RF-018, RF-021, RF-022, RF-038 |
 | Lote de concentrado (estado inicial) | `PENDIENTE_CERTIFICACION` | RF-024 |
 | Movimiento del libro de almacén | `ENTRADA`, `SALIDA`, `AJUSTE` | RF-024, RF-032, RF-035 |
 
@@ -101,13 +102,13 @@
 
 | Entidad / campo | Literales oficiales | RF |
 |---|---|---|
-| Fuente de medición WIP | `MEDICION_NIVEL`, `FACTOR_LLENADO` | RF-025 |
 | Origen de ley WIP | `ESTIMADA`, `ENSAYO_UNDERFLOW` | RF-025 |
 | Certificado de cubicación | `INVENTARIO_TRANSITO_CUBICADO` | RF-025 |
+| Ley de concentrado en pre-cierre | `PROVISIONAL` (ley de control RF-021 cuando aún no existe certificación oficial RF-032) | RF-026 |
 | Pre-cierre y anomalía | `EN_REVISION_ANALITICA`, `PRECIERRE_CONGELADO`, `SIN_ALIMENTACION` | RF-026 |
 | Determinación de colas | `DIFERENCIA_MASA` | RF-027 |
 | Balance preliminar | `BALANCE_PRELIMINAR_CALCULADO` | RF-027 |
-| Reconciliación WLS | `BALANCE_RECONCILIADO`, `NO_APLICA_PARADA_TOTAL`, `RECONCILIACION_FALLIDA` | RF-028 |
+| Reconciliación WLS | `BALANCE_RECONCILIADO` | RF-028 |
 | Auditoría de pérdidas (EXC-17) | `LISTO_PARA_APROBACION`, `BLOQUEADO_EXC17`, `PERDIDA_NO_EXPLICADA`, `SOBRECIERRE_APARENTE`, `ERROR_SISTEMATICO_INSTRUMENTAL`, `PENDIENTE_APROBACION_EXCEPCIONAL` | RF-029 |
 | Decisión gerencial / cierre | `RECHAZADO_GERENCIA`, `BALANCE_CERTIFICADO` | RF-030 |
 
@@ -149,10 +150,11 @@
 | $R$, $K$ | Recuperación metalúrgica (%) y razón de concentración |
 | `WLS` | Reconciliación por Mínimos Cuadrados Ponderados con Multiplicadores de Lagrange |
 | `TC/RC` | Cargos de tratamiento y refinación (*Treatment Charge / Refining Charge*) |
+| `% pasante malla -200 Tyler` | Única métrica oficial de granulometría en v1.1 (`[0%, 100%]`; RF-018, RF-021, RF-022, RF-038) |
 
 ---
 
-## 5. Códigos de excepción relevantes (MVP v1.0)
+## 5. Códigos de excepción relevantes (MVP v1.1)
 
 | Código | Descripción breve | RF |
 |---|---|---|
@@ -161,7 +163,7 @@
 | `EXC-05` | Humedad sobre límite contractual en entrada (informativa) | RF-012 |
 | `EXC-06` | Discrepancia crítica entre ley declarada y certificada (informativa) | RF-012 |
 | `EXC-07` | Impurezas ($\text{As}$/$\text{Hg}$) sobre referencia contractual en entrada | RF-012, RF-039 |
-| `EXC-09`–`EXC-16` | Desviaciones operativas y ventanas vencidas frente a receta / límites físicos | RF-022 |
+| `EXC-09`, `EXC-10`, `EXC-13`, `EXC-14` | Desviaciones operativas y analíticas evaluadas al guardar/editar frente a receta y límites físicos (`EXC-10` usa `% pasante malla -200 Tyler`) | RF-022 |
 | `EXC-11` | Alerta de agotamiento prematuro de *stockpile* | RF-017 |
 | `EXC-17` | Pérdidas no explicadas o violación de cotas en balance (bloqueante) | RF-029, RF-039 |
 | `EXC-18` | Anomalía analítica en pre-cierre ($c > f > t \ge 0$) | RF-026 |
