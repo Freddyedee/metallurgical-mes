@@ -22,8 +22,8 @@ import type {
 } from "@/modules/identity/ports/inbound/authorization-service";
 import type { MasterDataQueryService } from "@/modules/master-data/ports/inbound/master-data-query-service";
 
-import { auditSnapshot, calculateVesselRecords } from "./holdup-calculation";
-import { assertDayFinished, assertNotSealed, loadHoldupContext, loadValuableElements } from "./holdup-context";
+import { auditSnapshot } from "./holdup-calculation";
+import { draftHoldup } from "./holdup-draft";
 
 const SEQUENCE_ATTEMPTS = 3;
 const MAX_SEQUENCE = 99;
@@ -50,28 +50,8 @@ export class CertifyHoldup {
       permission: "balance.holdup.certify",
       targetId: input.circuitId,
     });
-    const context = await loadHoldupContext(this.deps, input.circuitId, input.productionDate);
-    const now = this.deps.clock.now();
-    assertDayFinished(context, now);
-    const { circuit, vessels } = context.topology;
-    await assertNotSealed(this.deps.balanceStatus, input.productionDate, circuit.code);
-    if (await this.deps.repository.findByCircuitAndDate(circuit.id, input.productionDate)) {
-      throw new BalanceApplicationError("CONFLICT", "El corte del circuito ya está certificado");
-    }
-
-    const elements = await loadValuableElements(this.deps.masterData);
-    const records = calculateVesselRecords(
-      vessels.map((vessel) => ({
-        vesselId: vessel.id,
-        vesselCode: vessel.code,
-        stream: vessel.stream,
-        status: vessel.status,
-        includeInDeltaI: vessel.includeInDeltaI,
-        geometry: vessel,
-      })),
-      input.vessels,
-      elements,
-    );
+    const { context, now, records } = await draftHoldup(this.deps, input);
+    const { circuit } = context.topology;
     return this.persist(actor, {
       productionDate: input.productionDate,
       circuitId: circuit.id,
@@ -80,7 +60,7 @@ export class CertifyHoldup {
       parametersRevision: context.parametersRevision,
       certifiedByUserId: actor.actorId,
       certifiedAt: now,
-      vessels: records.map((record) => ({ ...record, geometry: pickGeometry(record.geometry) })),
+      vessels: records,
     });
   }
 
@@ -118,10 +98,4 @@ export class CertifyHoldup {
     });
     return created;
   }
-}
-
-/** Copia solo las dimensiones: el equipo de datos maestros trae más campos. */
-function pickGeometry(geometry: NewHoldupCertificate["vessels"][number]["geometry"]) {
-  const { diameterM, cylinderHeightM, coneHeightM, maxBedHeightM } = geometry;
-  return { diameterM, cylinderHeightM, coneHeightM, maxBedHeightM };
 }

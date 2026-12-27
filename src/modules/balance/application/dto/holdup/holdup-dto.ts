@@ -6,7 +6,10 @@ import type { ThickenerGeometry } from "@/modules/balance/domain/holdup/bed-volu
 import type { MetalGradeUnit } from "@/modules/balance/domain/holdup/fine-metal";
 import type { InventoryVariation, MetalInventory } from "@/modules/balance/domain/holdup/inventory-variation";
 import type { BedReading, GradeSource } from "@/modules/balance/domain/holdup/reading-validation";
-import type { HoldupCertificateRecord } from "@/modules/balance/ports/outbound/holdup/holdup-certificate-repository";
+import type {
+  HoldupCertificateRecord,
+  HoldupVesselRecord,
+} from "@/modules/balance/ports/outbound/holdup/holdup-certificate-repository";
 import type { DecimalString } from "@/shared/decimal/decimal";
 
 export interface HoldupGradeInput {
@@ -88,6 +91,26 @@ export interface HoldupDetail {
   }>;
   readonly variation: InventoryVariation;
   readonly isSealed: boolean;
+  /** Metales valiosos vigentes: se muestran todos, registrados o no (D5-2). */
+  readonly elements: ReadonlyArray<ValuableElement>;
+}
+
+export interface HoldupPreview {
+  readonly vessels: ReadonlyArray<HoldupVesselRecord>;
+  readonly totalDryMassTms: DecimalString;
+  readonly metalsByVessel: HoldupDetail["metalsByVessel"];
+  readonly variation: InventoryVariation;
+}
+
+export interface HoldupFormOptions {
+  readonly circuits: ReadonlyArray<{
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly isAvailable: boolean;
+  }>;
+  readonly elements: ReadonlyArray<ValuableElement>;
+  readonly lastFinishedDate: string;
 }
 
 export interface HoldupSummary {

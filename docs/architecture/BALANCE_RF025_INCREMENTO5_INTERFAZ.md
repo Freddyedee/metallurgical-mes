@@ -149,3 +149,12 @@ Un commit por parte, con revisión tuya entre ellas.
 ## 8. Pendiente
 
 - Autorización de 5b y 5c.
+
+## 9. Resultado de 5a-0 y 5a
+
+- Pruebas unitarias, integración, tipos, lint, arquitectura y compilación sin errores.
+- Recorrido temporal en navegador, sobre la base de pruebas y con `next dev`: rechazo del punto en una lectura, cálculo, certificación de dos días, ΔI = +10 TMS, detalle y lista. No sustituye a las E2E de 5c.
+
+**Hallazgo que condiciona 5c.** Con `NODE_ENV=production` (`next start`, que usan las E2E) la regla D-07 prohíbe los adaptadores simulados de operaciones y de estado del balance, y no existen los reales. Las pantallas de cubicación fallan en ese modo. La protección no se ha modificado; la forma de ejecutar las E2E está pendiente de decisión.
+
+**Diferencia con el plan.** La navegación interna está en `balance/holdup/layout.tsx`: una prueba compartida exige que el diseño de `balance` no altere su contenido.

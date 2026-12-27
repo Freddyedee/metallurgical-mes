@@ -57,7 +57,7 @@ describe("certificación", () => {
   });
 
   it("avisa si el circuito no existe", async () => {
-    const { certify, state } = createWorld();
+    const { certify } = createWorld();
     await expect(certify.execute(certifyInput({ circuitId: "otro" }))).rejects.toMatchObject({
       code: "NOT_FOUND",
     });

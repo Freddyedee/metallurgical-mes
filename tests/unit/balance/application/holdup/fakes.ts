@@ -1,6 +1,8 @@
 /** Dobles en memoria de los contratos que consumen los casos de uso de RF-025. */
 import type { AuditEvent } from "@/modules/audit/ports/inbound/audit-writer";
 import type { CertifyHoldupInput, HoldupVesselInput } from "@/modules/balance/application/dto/holdup/holdup-dto";
+import { GetHoldupFormOptions } from "@/modules/balance/application/use-cases/holdup/get-holdup-form-options";
+import { PreviewHoldup } from "@/modules/balance/application/use-cases/holdup/preview-holdup";
 import { CertifyHoldup } from "@/modules/balance/application/use-cases/holdup/certify-holdup";
 import { GetHoldup } from "@/modules/balance/application/use-cases/holdup/get-holdup";
 import { PrepareHoldup } from "@/modules/balance/application/use-cases/holdup/prepare-holdup";
@@ -98,6 +100,11 @@ export function createWorld() {
       { symbol: "Cu", classification: "METAL_VALIOSO", baseUnit: "%", minRange: "0", maxRange: "100" },
       { symbol: "Hg", classification: "METAL_VALIOSO", baseUnit: "ppm", minRange: "0", maxRange: "100" },
     ],
+    circuits: [
+      { id: "circuit-1", code: "CIR-FLOT-01", name: "Uno", status: "ACTIVO" },
+      { id: "circuit-2", code: "CIR-FLOT-02", name: "Dos", status: "EN_MANTENIMIENTO" },
+      { id: "circuit-3", code: "CIR-FLOT-03", name: "Tres", status: "INACTIVO" },
+    ],
     audit: [] as AuditEvent[],
     requestedCircuits: [] as string[],
   };
@@ -114,6 +121,7 @@ export function createWorld() {
     masterData: {
       getCircuitTopology: async (id: string) => (id === "circuit-1" ? state.topology : null),
       getActiveElements: async () => state.elements,
+      getCircuits: async () => state.circuits,
     } as unknown as MasterDataQueryService,
     operationalConfig: {
       getOperationalParameters: async () =>
@@ -163,6 +171,8 @@ export function createWorld() {
     update: new UpdateHoldup(deps),
     prepare: new PrepareHoldup(deps),
     get: new GetHoldup(deps),
+    preview: new PreviewHoldup(deps),
+    options: new GetHoldupFormOptions(deps),
   };
 }
 

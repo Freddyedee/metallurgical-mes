@@ -11,6 +11,10 @@ const eslintConfig = defineConfig([
     rules: { "max-lines": ["error", { max: 200 }] },
   },
   {
+    files: ["src/app/**/balance/**/*.{ts,tsx}"],
+    rules: { "max-lines": ["error", { max: 200 }] },
+  },
+  {
     files: ["tests/**/balance/**/*.ts"],
     rules: { "max-lines": ["error", { max: 300 }] },
   },

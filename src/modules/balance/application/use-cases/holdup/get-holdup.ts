@@ -5,37 +5,20 @@
  */
 import type { GetHoldupInput, HoldupDetail } from "@/modules/balance/application/dto/holdup/holdup-dto";
 import { BalanceApplicationError } from "@/modules/balance/application/errors/balance-application-error";
-import { calculateFineMetal } from "@/modules/balance/domain/holdup/fine-metal";
-import {
-  calculateInventoryVariation,
-  type VesselInventory,
-} from "@/modules/balance/domain/holdup/inventory-variation";
-import { shiftProductionDate } from "@/modules/balance/domain/holdup/production-day";
+import { calculateInventoryVariation } from "@/modules/balance/domain/holdup/inventory-variation";
 import type { BalanceStatusQueryService } from "@/modules/balance/ports/inbound/balance-status-query-service";
-import type {
-  HoldupCertificateRecord,
-  HoldupCertificateRepository,
-} from "@/modules/balance/ports/outbound/holdup/holdup-certificate-repository";
+import type { HoldupCertificateRepository } from "@/modules/balance/ports/outbound/holdup/holdup-certificate-repository";
 import type { AuthorizationService } from "@/modules/identity/ports/inbound/authorization-service";
+import type { MasterDataQueryService } from "@/modules/master-data/ports/inbound/master-data-query-service";
 
-import { isSealed } from "./holdup-context";
+import { isSealed, loadValuableElements } from "./holdup-context";
+import { loadOpening, toInventory } from "./holdup-inventory";
 
 export interface GetHoldupDependencies {
   readonly authorizationService: AuthorizationService;
   readonly balanceStatus: BalanceStatusQueryService;
+  readonly masterData: MasterDataQueryService;
   readonly repository: HoldupCertificateRepository;
-}
-
-function toInventory(certificate: HoldupCertificateRecord): VesselInventory[] {
-  return certificate.vessels.map(({ vesselId, vesselCode, dryMassTms, grades }) => ({
-    vesselId,
-    vesselCode,
-    dryMassTms,
-    metals: grades.map(({ elementSymbol, grade, unit }) => ({
-      elementSymbol,
-      ...calculateFineMetal({ dryMassTms, grade, unit }),
-    })),
-  }));
 }
 
 export class GetHoldup {
@@ -51,17 +34,15 @@ export class GetHoldup {
     if (certificate === null) {
       throw new BalanceApplicationError("NOT_FOUND", "El certificado no existe");
     }
-    const opening = await this.deps.repository.findByCircuitAndDate(
-      certificate.circuitId,
-      shiftProductionDate(certificate.productionDate, -1),
-    );
-    const closing = toInventory(certificate);
+    const closing = toInventory(certificate.vessels);
+    const opening = await loadOpening(this.deps.repository, certificate.circuitId, certificate.productionDate);
 
     return {
       certificate,
       metalsByVessel: closing.map(({ vesselId, metals }) => ({ vesselId, metals })),
-      variation: calculateInventoryVariation(closing, opening === null ? null : toInventory(opening)),
+      variation: calculateInventoryVariation(closing, opening),
       isSealed: await isSealed(this.deps.balanceStatus, certificate.productionDate, certificate.circuitCode),
+      elements: await loadValuableElements(this.deps.masterData),
     };
   }
 }
