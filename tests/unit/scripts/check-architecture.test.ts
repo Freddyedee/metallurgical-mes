@@ -334,3 +334,55 @@ describe("scripts/check-architecture — Regla R2 (aislamiento de esquemas Prism
     ]);
   });
 });
+
+describe("scripts/check-architecture — Regla R1.4 (R1_DOMAIN_INTERNAL, D2-4)", () => {
+  const domainRule = (violations: ReturnType<typeof checkArchitecture>) =>
+    violations.filter((v) => v.rule === "R1_DOMAIN_INTERNAL");
+
+  it("detecta que domain/ importe application/, adapters/ o ports/ de su propio módulo", () => {
+    const rootDir = createFixtureWorkspace({
+      "prisma/schema.prisma": VALID_SINGLE_PRISMA_SCHEMA,
+      "src/modules/balance/application/use-case.ts": `export class UseCase {}`,
+      "src/modules/balance/adapters/outbound/repo.ts": `export class Repo {}`,
+      "src/modules/balance/ports/inbound/query.ts": `export interface Query {}`,
+      "src/modules/balance/domain/bad.ts": [
+        `import { UseCase } from "@/modules/balance/application/use-case";`,
+        `import { Repo } from "../adapters/outbound/repo";`,
+        `import type { Query } from "@/modules/balance/ports/inbound/query";`,
+      ].join("\n"),
+    });
+
+    const violations = domainRule(checkArchitecture(rootDir));
+    expect(violations.map((v) => [v.file, v.line])).toEqual([
+      ["src/modules/balance/domain/bad.ts", 1],
+      ["src/modules/balance/domain/bad.ts", 2],
+      ["src/modules/balance/domain/bad.ts", 3],
+    ]);
+    expect(formatArchitectureViolation(violations[0])).toContain("[R1_DOMAIN_INTERNAL]");
+  });
+
+  it("permite que domain/ importe src/shared/ y su propio domain/", () => {
+    const rootDir = createFixtureWorkspace({
+      "prisma/schema.prisma": VALID_SINGLE_PRISMA_SCHEMA,
+      "src/modules/balance/domain/holdup/a.ts": `export const A = 1;`,
+      "src/modules/balance/domain/b.ts": [
+        `import { dec } from "@/shared/decimal/decimal";`,
+        `import { A } from "./holdup/a";`,
+        `export const B = [dec, A];`,
+      ].join("\n"),
+      "src/shared/decimal/decimal.ts": `export const dec = 1;`,
+    });
+
+    expect(domainRule(checkArchitecture(rootDir))).toEqual([]);
+  });
+
+  it("no aplica a capas que no son domain/", () => {
+    const rootDir = createFixtureWorkspace({
+      "prisma/schema.prisma": VALID_SINGLE_PRISMA_SCHEMA,
+      "src/modules/balance/domain/entity.ts": `export class Entity {}`,
+      "src/modules/balance/application/use-case.ts": `import { Entity } from "@/modules/balance/domain/entity";`,
+    });
+
+    expect(domainRule(checkArchitecture(rootDir))).toEqual([]);
+  });
+});

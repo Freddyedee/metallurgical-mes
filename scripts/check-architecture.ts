@@ -8,6 +8,8 @@
  *     salvo excepciones explícitas aprobadas en lista blanca.
  *   - R1_SHARED_IMPORT: ningún archivo en `src/shared/` puede importar desde `@/modules/`,
  *     `@/app/`, `@/infrastructure/`, `@/components/`, `@prisma/client` o `next`.
+ *   - R1_DOMAIN_INTERNAL: `src/modules/<modulo>/domain/` solo puede importar el propio
+ *     `domain/` de su módulo (no `application/`, `adapters/` ni `ports/`).
  *   - R1_DOMAIN_IMPORT: ningún archivo en `src/modules/<modulo>/domain/` puede importar
  *     `@prisma/client` o `next`.
  * - R2 (aislamiento de esquemas Prisma):
@@ -29,6 +31,7 @@ export type ArchitectureRuleId =
   | "R1_CROSS_MODULE_IMPORT"
   | "R1_SHARED_IMPORT"
   | "R1_DOMAIN_IMPORT"
+  | "R1_DOMAIN_INTERNAL"
   | "R2_PRISMA_SCHEMA"
   | "R2_PRISMA_RELATION";
 
@@ -310,6 +313,19 @@ function checkR1SourceImports(rootDir: string): ArchitectureViolation[] {
           line: ref.line,
           message: `La capa domain/ del módulo "${sourceModule}" no puede importar "${ref.specifier}" (DA-005 / P1).`,
         });
+      }
+
+      // R1.4: el dominio de un módulo solo importa su propio domain/ (D2-4, incremento 2)
+      if (isDomainFile && sourceModule !== null && targetSrcPath !== null) {
+        const [root, targetModule, targetLayer] = targetSrcPath.split("/");
+        if (root === "modules" && targetModule === sourceModule && targetLayer !== "domain") {
+          violations.push({
+            rule: "R1_DOMAIN_INTERNAL",
+            file: relToRoot,
+            line: ref.line,
+            message: `La capa domain/ del módulo "${sourceModule}" no puede importar "${ref.specifier}" de su capa "${targetLayer}" (D2-4).`,
+          });
+        }
       }
 
       // R1.1: fronteras entre módulos src/modules/<A>/** -> src/modules/<B>/**

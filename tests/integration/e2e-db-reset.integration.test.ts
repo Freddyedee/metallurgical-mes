@@ -124,12 +124,23 @@ describe("WP-0.5 — resetAndSeedE2eDatabase dinámico (PostgreSQL 17)", () => {
       drivers: 4,
       vehicles: 4,
       stockpiles: 2,
-      thickeners: 2,
+      thickeners: 4,
       concentrateWarehouses: 2,
       processCircuits: 2,
       processCircuitThickeners: 4,
       processCircuitReagents: 7,
     });
+
+    // Cada espesador pertenece a un único circuito (RF-025, D2-1 y D2-2).
+    const links = await appPrisma.processCircuitThickener.findMany({
+      include: { circuit: true, thickener: true },
+    });
+    expect(links.map((l) => `${l.circuit.code}:${l.thickener.code}`).sort()).toEqual([
+      "CIR-FLOT-01:ESP-CONC-01",
+      "CIR-FLOT-01:ESP-REL-01",
+      "CIR-FLOT-02:ESP-CONC-02",
+      "CIR-FLOT-02:ESP-REL-02",
+    ]);
 
     // 7. identity.roles intacto (8 roles oficiales) y administrador E2E inicializado.
     const rolesCount = await appPrisma.role.count();
