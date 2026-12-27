@@ -11,6 +11,7 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration --no-file-parallelism",
     "test:e2e": "playwright test",
+    "test:e2e:holdup": "playwright test -c playwright.holdup.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "check:architecture": "node --experimental-strip-types scripts/check-architecture.ts",

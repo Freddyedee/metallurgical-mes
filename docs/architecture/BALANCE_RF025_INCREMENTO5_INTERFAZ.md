@@ -158,3 +158,28 @@ Un commit por parte, con revisión tuya entre ellas.
 **Hallazgo que condiciona 5c.** Con `NODE_ENV=production` (`next start`, que usan las E2E) la regla D-07 prohíbe los adaptadores simulados de operaciones y de estado del balance, y no existen los reales. Las pantallas de cubicación fallan en ese modo. La protección no se ha modificado; la forma de ejecutar las E2E está pendiente de decisión.
 
 **Diferencia con el plan.** La navegación interna está en `balance/holdup/layout.tsx`: una prueba compartida exige que el diseño de `balance` no altere su contenido.
+
+## 10. Parte 5c: pruebas E2E
+
+**Decisiones del responsable humano (2026-12-27):** suite aparte sobre `next dev`, sin tocar D-07, y paso propio en la CI.
+
+```powershell
+npm run test:e2e:holdup
+```
+
+| Criterio | Escenario en `tests/e2e-holdup/holdup.spec.ts` |
+|---|---|
+| CA-03 | Captura vacía sin lectura y precarga con lectura |
+| CA-04 | Punto en una lectura y nivel fuera de rango |
+| CA-09 | Certificar dos días, ΔI = +10 TMS y auditoría |
+| CA-10 | Corrección con comparación, motivo y revisión 2 |
+| CA-11 | Segundo servidor con el balance certificado: no se corrige |
+| CA-12 | Rol de consulta sin acciones; rol ajeno rechazado |
+
+Resultado local: 5 de 5, y las 6 E2E existentes siguen pasando.
+
+**Límites**
+
+- No prueban el build de producción: las pantallas no funcionan en él mientras operaciones y el estado del balance sean simulados.
+- CA-11 en E2E comprueba la corrección; el bloqueo de certificaciones nuevas queda cubierto por las unitarias.
+- El paso de la CI no se ha ejecutado en GitHub.

@@ -423,7 +423,7 @@ No se han modificado los documentos originales.
 |---|---|---|---|---|
 | PR-012, SUP-04 | RF-025.01 | CA-01 | `holdup-certificate.ts` | `holdup-certificate.test.ts` |
 | PR-012, SUP-04 | RF-025.02 | CA-02 | `certify-holdup.ts`, restricción única | `certify-holdup.test.ts`, `holdup-certificate-repository.integration.test.ts` |
-| v1.1, SUP-01 | RF-025.03, .04 | CA-03 | `prepare-holdup.ts`, `balance/holdup/new` | `update-and-query.test.ts`, `holdup-form.test.ts`; E2E pendiente |
+| v1.1, SUP-01 | RF-025.03, .04 | CA-03 | `prepare-holdup.ts`, `balance/holdup/new` | `update-and-query.test.ts`, `holdup-form.test.ts`, `holdup.spec.ts` (E2E) |
 | RN-03 | RF-025.05 | CA-04 | `reading-validation.ts`, `holdup-certificate.ts` | `reading-validation.test.ts`, `holdup-certificate.test.ts` |
 | SUP-04, RN-24 | RF-025.06, .07, RQ-01 | CA-05 | `bed-volume.ts`, `dry-mass.ts` | `calculations.test.ts`, `demo-scenario.test.ts` |
 | v1.1 | RF-025.08, .09 | CA-06 | `prepare-holdup.ts`, `holdup-calculation.ts` | `update-and-query.test.ts` |
@@ -435,7 +435,7 @@ No se han modificado los documentos originales.
 | NEC-07, RF-002, RF-007 | RF-025.16, .17, RQ-02, RQ-03 | CA-12, CA-13 | Casos de uso de `holdup/` | `certify-holdup.test.ts`, `update-and-query.test.ts`, `holdup-use-cases.integration.test.ts` |
 | PR-012 (sin doble conteo) | RF-025.18 | CA-14 | Restricción única en base de datos, `prisma/seed.ts` | `holdup-certificate-repository.integration.test.ts`, `e2e-db-reset.integration.test.ts` |
 
-El código está en `src/modules/balance/domain/holdup/` y las pruebas en `tests/unit/balance/domain/holdup/`. Corresponden al incremento 1, implementado y verificado localmente, y aprobado por el responsable humano el 2026-12-27 junto con I-05 a I-07. El incremento 2 (datos de referencia y regla de dominio) se implementó y verificó localmente el 2026-12-27. El incremento 3 (tablas, migración y repositorio) se implementó y verificó localmente el 2026-12-27. El incremento 4 (casos de uso) se implementó y verificó localmente el 2026-12-27. Las partes 5a y 5b (lista, nueva cubicación, detalle, corrección y dibujo) se implementaron el 2026-12-27; quedan las pruebas E2E.
+El código está en `src/modules/balance/domain/holdup/` y las pruebas en `tests/unit/balance/domain/holdup/`. Corresponden al incremento 1, implementado y verificado localmente, y aprobado por el responsable humano el 2026-12-27 junto con I-05 a I-07. El incremento 2 (datos de referencia y regla de dominio) se implementó y verificó localmente el 2026-12-27. El incremento 3 (tablas, migración y repositorio) se implementó y verificó localmente el 2026-12-27. El incremento 4 (casos de uso) se implementó y verificó localmente el 2026-12-27. Las partes 5a y 5b (lista, nueva cubicación, detalle, corrección y dibujo) se implementaron el 2026-12-27. Las pruebas E2E (5c) cubren CA-03, CA-04 y CA-09 a CA-12 en `tests/e2e-holdup/holdup.spec.ts`.
 
 ### Reglas para los agentes que implementen
 
