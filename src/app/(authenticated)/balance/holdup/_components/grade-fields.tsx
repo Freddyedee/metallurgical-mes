@@ -4,6 +4,7 @@ import { Select } from "@/components/ui/select";
 import type { HoldupGradeInput, ValuableElement } from "@/modules/balance/application/dto/holdup/holdup-dto";
 
 import { formatDecimal } from "../_lib/number-format";
+import { toDecimalString } from "@/shared/decimal/decimal";
 
 export function GradeFields({
   vesselId,
@@ -26,14 +27,14 @@ export function GradeFields({
         id={`grade.${key}`}
         label={`Ley ${label}`}
         error={error}
-        helperText={`${suggestion ? hint : "Opcional"}. De ${formatDecimal(element.minGrade)} a ${formatDecimal(element.maxGrade)} ${element.unit}`}
+        helperText={`${suggestion ? hint : "Opcional"}. De ${formatDecimal(toDecimalString(element.minGrade))} a ${formatDecimal(toDecimalString(element.maxGrade))} ${element.unit}`}
       >
         <Input
           id={`grade.${key}`}
           name={`grade.${key}`}
           inputMode="decimal"
           invalid={error !== undefined}
-          defaultValue={suggestion ? formatDecimal(suggestion.grade) : ""}
+          defaultValue={suggestion ? formatDecimal(toDecimalString(suggestion.grade)) : ""}
         />
       </FormField>
       <FormField id={`source.${key}`} label={`Origen ${element.elementSymbol}`}>

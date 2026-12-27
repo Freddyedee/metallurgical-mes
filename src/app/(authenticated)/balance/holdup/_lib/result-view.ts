@@ -4,6 +4,7 @@ import type { InventoryVariation } from "@/modules/balance/domain/holdup/invento
 import { toDecimalString } from "@/shared/decimal/decimal";
 
 import { formatDecimal } from "./number-format";
+import { toThickenerShape, type ThickenerShape } from "./thickener-shape";
 
 export interface ResultView {
   readonly totalTms: string;
@@ -12,6 +13,7 @@ export interface ResultView {
     readonly volume: string;
     readonly dryMass: string;
     readonly metals: ReadonlyArray<string>;
+    readonly shape: ThickenerShape;
   }>;
   readonly variation: { readonly tms: string; readonly metals: ReadonlyArray<string> };
 }
@@ -46,6 +48,7 @@ export function toResultView(
       vesselCode: vessel.vesselCode,
       volume: fixed(vessel.volumeM3),
       dryMass: fixed(vessel.dryMassTms),
+      shape: toThickenerShape(vessel.geometry, vessel.reading.bedHeightM),
       metals: (source.metalsByVessel.find((item) => item.vesselId === vessel.vesselId)?.metals ?? []).map(
         (metal) => `${metal.elementSymbol}: ${fixed(metal.amount)} ${metal.unit}`,
       ),

@@ -51,6 +51,7 @@ describe("corrección de un certificado", () => {
 
     await expect(correction.execute(request({ grades: [] }))).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
+      fieldErrors: { "ESP-CONC-01.grades.Cu": "Un metal ya certificado no puede quedar vacío" },
     });
     await expect(correction.execute(request({ grades }))).rejects.toMatchObject({
       code: "VALIDATION_ERROR",

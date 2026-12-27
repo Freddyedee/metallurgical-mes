@@ -14,6 +14,7 @@ import type { ResultView } from "../_lib/result-view";
 import { HoldupActions } from "./holdup-actions";
 import { ResultsPanel } from "./results-panel";
 import { StepBar } from "./step-bar";
+import { useHydrated } from "./use-hydrated";
 import { VesselFields } from "./vessel-fields";
 
 /** Calcular y luego certificar: cualquier cambio invalida el cálculo mostrado. */
@@ -22,6 +23,7 @@ export function HoldupForm({ prepared }: { readonly prepared: PreparedHoldup }) 
   const [outcome, setOutcome] = useState<ActionResult<ResultView> | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const isReady = useHydrated();
 
   const preview = outcome?.status === "success" ? outcome.data : undefined;
   const errors = outcome?.status === "error" ? (outcome.fieldErrors ?? {}) : {};
@@ -65,7 +67,7 @@ export function HoldupForm({ prepared }: { readonly prepared: PreparedHoldup }) 
           Registre al menos una ley por espesador; las demás pueden quedar vacías.
         </p>
         <HoldupActions
-          isPending={isPending}
+          isPending={isPending || !isReady}
           hasPreview={preview !== undefined}
           isSealed={prepared.isSealed}
           onCertify={() => setConfirming(true)}

@@ -1,5 +1,6 @@
 import { GLOSSARY } from "../_lib/messages";
 import type { ResultView } from "../_lib/result-view";
+import { ThickenerDiagram } from "./thickener-diagram";
 
 export function ResultsPanel({ result, title }: { readonly result: ResultView; readonly title: string }) {
   return (
@@ -26,6 +27,15 @@ export function ResultsPanel({ result, title }: { readonly result: ResultView; r
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="flex flex-wrap gap-6">
+        {result.vessels.map((vessel) => (
+          <ThickenerDiagram
+            key={vessel.vesselCode}
+            shape={vessel.shape}
+            caption={`${vessel.vesselCode}: ${vessel.volume} m³, ${vessel.dryMass} TMS`}
+          />
+        ))}
       </div>
       <dl className="grid gap-4 sm:grid-cols-2 text-sm">
         <div>

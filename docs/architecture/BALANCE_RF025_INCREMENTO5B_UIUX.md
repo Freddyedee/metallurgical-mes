@@ -1,6 +1,6 @@
 # Diseño — RF-025, parte 5b: corrección, dibujo y experiencia de uso
 
-- **Estado:** PROPUESTA para revisión. No autoriza cambios de código.
+- **Estado:** APROBADA (D5B-1 a D5B-3, 2026-12-27), IMPLEMENTADA. Resultado en §11.
 - **Fecha:** 2026-12-27
 - **Base:** `BALANCE_RF025_INCREMENTO5_INTERFAZ.md`, parte 5a (commit `62c76d3`)
 
@@ -131,3 +131,11 @@ Las E2E permanentes siguen en 5c.
 ## 10. Pendiente fuera de alcance
 
 La cabecera común muestra «Control de Identidad y Acceso» en todos los módulos.
+
+## 11. Resultado
+
+- Commits 5b-1, 5b-2 y 5b-3.
+- Pruebas unitarias, integración, tipos, lint, arquitectura y compilación sin errores.
+- Recorrido temporal en navegador, con `next dev` sobre una copia del proyecto y la base de pruebas: lista vacía, cálculo con dibujo, certificación, rechazo sin cambios, rechazo al quitar un metal, motivo obligatorio y corrección a revisión 2.
+- Añadido no previsto: los botones de envío esperan a que la página sea interactiva; antes, un clic temprano recargaba la pantalla y perdía lo escrito.
+- Sin hacer: la prueba con una persona sin contexto (§7).

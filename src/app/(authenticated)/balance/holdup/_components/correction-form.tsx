@@ -15,6 +15,7 @@ import { ActionHelp } from "./action-help";
 import { ComparisonTable } from "./comparison-table";
 import { CorrectionSave } from "./correction-save";
 import { StepBar } from "./step-bar";
+import { useHydrated } from "./use-hydrated";
 import { VesselFields } from "./vessel-fields";
 
 /** Editar, comparar y guardar con motivo: cualquier cambio invalida la comparación. */
@@ -34,6 +35,7 @@ export function CorrectionForm({
   const [reason, setReason] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const isReady = useHydrated();
 
   const comparison = outcome?.status === "success" ? outcome.data : undefined;
   const errors = outcome?.status === "error" ? (outcome.fieldErrors ?? {}) : {};
@@ -77,7 +79,7 @@ export function CorrectionForm({
         ))}
         {outcome?.status === "error" ? <Alert variant="error">{outcome.message}</Alert> : null}
         <ActionHelp id="compare-help" help="Muestra lo certificado junto a lo nuevo. No guarda nada.">
-          <Button type="submit" variant="secondary" disabled={isPending} aria-describedby="compare-help">
+          <Button type="submit" variant="secondary" disabled={isPending || !isReady} aria-describedby="compare-help">
             {isPending ? "Procesando..." : "Comparar sin guardar"}
           </Button>
         </ActionHelp>

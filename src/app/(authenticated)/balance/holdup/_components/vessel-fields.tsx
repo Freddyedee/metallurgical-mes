@@ -4,6 +4,8 @@ import type { PreparedVessel, ValuableElement } from "@/modules/balance/applicat
 
 import { readingHelp } from "../_lib/messages";
 import { formatDecimal } from "../_lib/number-format";
+import { toDecimalString } from "@/shared/decimal/decimal";
+
 import { GradeFields } from "./grade-fields";
 
 const READINGS = [
@@ -48,7 +50,7 @@ export function VesselFields({
                 name={name}
                 inputMode="decimal"
                 invalid={error !== undefined}
-                defaultValue={initial ? formatDecimal(initial) : ""}
+                defaultValue={initial ? formatDecimal(toDecimalString(initial)) : ""}
               />
             </FormField>
           );

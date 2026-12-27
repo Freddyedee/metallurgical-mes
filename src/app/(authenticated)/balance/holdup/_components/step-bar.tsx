@@ -15,7 +15,7 @@ export function StepBar({ steps, current }: { readonly steps: ReadonlyArray<stri
                 : "border-slate-200 text-slate-500"
             }`}
           >
-            {done ? "✓" : index + 1}. {step}
+            {done ? "✓" : `${index + 1}.`} {step}
           </li>
         );
       })}

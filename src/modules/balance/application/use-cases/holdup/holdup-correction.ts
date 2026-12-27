@@ -25,12 +25,17 @@ export interface HoldupCorrectionDependencies {
 
 function assertNothingRemoved(
   stored: ReadonlyArray<HoldupVesselRecord>,
-  records: ReadonlyArray<HoldupVesselRecord>,
+  inputs: ReadonlyArray<HoldupVesselInput>,
 ): void {
+  // La entrada llega del navegador: su forma se comprueba después, al calcular.
+  const submitted = Array.isArray(inputs) ? inputs : [];
   const removed = stored.flatMap((vessel) => {
-    const next = records.find((record) => record.vesselId === vessel.vesselId);
+    const next = submitted.find((input) => input?.vesselId === vessel.vesselId);
+    if (!Array.isArray(next?.grades)) {
+      return [];
+    }
     return vessel.grades
-      .filter(({ elementSymbol }) => !next?.grades.some((grade) => grade.elementSymbol === elementSymbol))
+      .filter(({ elementSymbol }) => !next.grades.some((grade: HoldupVesselInput["grades"][number]) => grade.elementSymbol === elementSymbol))
       .map(({ elementSymbol }) => [
         `${vessel.vesselCode}.grades.${elementSymbol}`,
         "Un metal ya certificado no puede quedar vacío",
@@ -93,12 +98,13 @@ export async function recalculateCorrection(
   }
   await assertNotSealed(deps.balanceStatus, current.productionDate, current.circuitCode);
 
+  // Antes de calcular, para que el aviso señale el metal y no una regla genérica.
+  assertNothingRemoved(current.vessels, input.vessels);
   const records = calculateVesselRecords(
     current.vessels.map((vessel) => ({ ...vessel, stream: "CONCENTRADO" as const })),
     input.vessels,
     await loadValuableElements(deps.masterData),
     current.vessels,
   );
-  assertNothingRemoved(current.vessels, records);
   return { current, records };
 }
