@@ -306,11 +306,13 @@ export class PrismaMasterDataQueryService implements MasterDataQueryService {
   }
 
   async getActiveCircuits(): Promise<ReadonlyArray<ProcessCircuitDto>> {
+    const circuits = await this.getCircuits();
+    return Object.freeze(circuits.filter((circuit) => circuit.status === "ACTIVO"));
+  }
+
+  async getCircuits(): Promise<ReadonlyArray<ProcessCircuitDto>> {
     const db = getActivePrismaClient(this.prisma);
-    const rows = await db.processCircuit.findMany({
-      where: { status: "ACTIVO" },
-      orderBy: { code: "asc" },
-    });
+    const rows = await db.processCircuit.findMany({ orderBy: { code: "asc" } });
 
     return Object.freeze(
       rows.map((row) =>

@@ -112,6 +112,8 @@ Tipos, lint, arquitectura, unitarias, integración y compilación sin errores; t
 
 ## 9. Resultado
 
+**Revisión posterior (2026-12-27):** D4-5 queda sustituida por I-13: solo se cubican circuitos `ACTIVO`.
+
 Pruebas unitarias y de integración, tipos, lint, arquitectura y compilación sin errores.
 
 **Desviaciones y pendientes**

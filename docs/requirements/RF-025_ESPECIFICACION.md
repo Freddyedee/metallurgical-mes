@@ -404,7 +404,7 @@ La regla de un circuito por espesador se cumple hoy en los datos iniciales de un
 | I-10 | La edición corrige lecturas y leyes; no cambia de espesadores ni quita metales | La aplicación no tiene permiso de borrado |
 | I-11 | No se certifica ni se edita si está certificado el balance del día o el del siguiente | El siguiente usa este certificado como apertura |
 | I-12 | Solo admiten ley los metales valiosos activos en `%` o `g/t`. Al editar se conserva la unidad guardada | El cálculo de metal fino solo define esas unidades |
-| I-13 | No se cubica un circuito `INACTIVO` | Coherente con I-06 |
+| I-13 | Solo se cubican circuitos `ACTIVO`; los que están en mantenimiento se muestran como no disponibles (revisada el 2026-12-27) | Decisión del responsable humano |
 
 ### Defectos encontrados en las fuentes
 

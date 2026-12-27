@@ -56,15 +56,21 @@ describe("certificación", () => {
     expect(repository.records).toEqual([]);
   });
 
-  it("D4-5: no cubica un circuito inactivo y avisa si no existe", async () => {
+  it("avisa si el circuito no existe", async () => {
     const { certify, state } = createWorld();
     await expect(certify.execute(certifyInput({ circuitId: "otro" }))).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
-    Object.assign(state.topology.circuit, { status: "INACTIVO" });
+  });
+
+  it.each(["INACTIVO", "EN_MANTENIMIENTO"])("I-13: no cubica un circuito %s", async (status) => {
+    const { certify, repository, state } = createWorld();
+    Object.assign(state.topology.circuit, { status });
+
     await expect(certify.execute(certifyInput())).rejects.toMatchObject({
       code: "BUSINESS_RULE_VIOLATION",
     });
+    expect(repository.records).toEqual([]);
   });
 
   it.each(["Hg", "Fe"])("D4-4: rechaza una ley de %s", async (elementSymbol) => {

@@ -296,13 +296,15 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 **RF-025, incremento 3 (autorizado por el responsable humano como guardián, 2026-12-27):** persistencia según `docs/architecture/BALANCE_RF025_INCREMENTO3_PERSISTENCIA.md`, con migración oficial y recreación de las bases locales. Implementado y verificado localmente. 
 
-**RF-025, incremento 4 (autorizado por el responsable humano, 2026-12-27):** casos de uso según `docs/architecture/BALANCE_RF025_INCREMENTO4_CASOS_DE_USO.md`. Implementado y verificado localmente. El incremento 5 y el resto de `S3` no están autorizados.
+**RF-025, incremento 4 (autorizado por el responsable humano, 2026-12-27):** casos de uso según `docs/architecture/BALANCE_RF025_INCREMENTO4_CASOS_DE_USO.md`. Implementado y verificado localmente. 
+
+**RF-025, partes 5a-0 y 5a (autorizadas por el responsable humano, 2026-12-27):** consulta nueva de circuitos en datos maestros (cambio de contrato), regla de circuito activo y primeras pantallas, según `docs/architecture/BALANCE_RF025_INCREMENTO5_INTERFAZ.md`. Las partes 5b y 5c y el resto de `S3` no están autorizadas.
 
 Para todo lo demás: esperar autorización humana explícita para definir la prioridad global posterior a `M0.1` (evaluando durante el análisis arquitectónico global la continuación por `M0.2`/`M0.3` frente a la alternativa del ensayo técnico sobre `S3`, sin prioridad preaprobada).
 
 ## Restricciones temporales
 
-Tras el cierre formal de **Gate G7** y **M0.1** se mantienen prohibidos hasta nueva autorización humana, con la única excepción de RF-025, incrementos 1 a 4, indicada arriba:
+Tras el cierre formal de **Gate G7** y **M0.1** se mantienen prohibidos hasta nueva autorización humana, con la única excepción de RF-025, incrementos 1 a 4 y partes 5a-0 y 5a, indicada arriba:
 
 - Iniciar `M0.2`, `M0.3` o análisis/implementación de subsistemas industriales `S1`–`S4`.
 - Declarar el MES completo terminado o el sistema apto para producción.

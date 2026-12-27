@@ -1,7 +1,7 @@
 /**
  * Datos y comprobaciones comunes: circuito, corte, elementos y bloqueo por balance sellado.
  *
- * Trazabilidad: RF-025.02, .15; I-01; D4-2, D4-4, D4-5.
+ * Trazabilidad: RF-025.02, .15; I-01, I-13; D4-2, D4-4, D5-3.
  * A operación y a balance se les pide por código de circuito (D4-1).
  */
 import type { ValuableElement } from "@/modules/balance/application/dto/holdup/holdup-dto";
@@ -42,8 +42,8 @@ export async function loadHoldupContext(
   if (topology === null) {
     throw new BalanceApplicationError("NOT_FOUND", "El circuito no existe");
   }
-  if (topology.circuit.status === "INACTIVO") {
-    throw new BalanceApplicationError("BUSINESS_RULE_VIOLATION", "El circuito está inactivo");
+  if (topology.circuit.status !== "ACTIVO") {
+    throw new BalanceApplicationError("BUSINESS_RULE_VIOLATION", "Solo se cubican circuitos activos");
   }
 
   // Los parámetros vigentes son los del instante de corte, que a su vez depende de ellos.
