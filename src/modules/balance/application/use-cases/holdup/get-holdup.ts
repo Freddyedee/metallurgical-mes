@@ -41,7 +41,7 @@ export class GetHoldup {
       certificate,
       metalsByVessel: closing.map(({ vesselId, metals }) => ({ vesselId, metals })),
       variation: calculateInventoryVariation(closing, opening),
-      isSealed: await isSealed(this.deps.balanceStatus, certificate.productionDate, certificate.circuitCode),
+      isSealed: await isSealed(this.deps.balanceStatus, certificate.productionDate, certificate.circuitId),
       elements: await loadValuableElements(this.deps.masterData),
     };
   }

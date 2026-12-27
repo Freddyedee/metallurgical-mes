@@ -8,6 +8,10 @@ import { getOperationalConfigReader } from "@/infrastructure/composition/configu
 import { getAuthorizationService } from "@/infrastructure/composition/identity";
 import { getMasterDataQueryService } from "@/infrastructure/composition/master-data";
 import { getOperationsQueryService } from "@/infrastructure/composition/operations";
+import {
+  translateBalanceStatusCircuitIds,
+  translateOperationsCircuitIds,
+} from "@/infrastructure/composition/simulated-circuit-ids";
 import { getSharedPrismaClient } from "@/infrastructure/database/prisma-client";
 import { PrismaTransactionRunner } from "@/infrastructure/database/prisma-transaction-runner";
 import { PrismaHoldupCertificateRepository } from "@/modules/balance/adapters/outbound/holdup/prisma-holdup-certificate-repository";
@@ -22,12 +26,14 @@ import { UpdateHoldup } from "@/modules/balance/application/use-cases/holdup/upd
 
 export function getHoldupComposition() {
   const prisma = getSharedPrismaClient();
+  const masterData = getMasterDataQueryService();
+  // Operaciones y estado del balance son simulados (D-07): ver `simulated-circuit-ids.ts`.
   const deps = {
     authorizationService: getAuthorizationService(),
-    masterData: getMasterDataQueryService(),
+    masterData,
     operationalConfig: getOperationalConfigReader(),
-    operations: getOperationsQueryService(),
-    balanceStatus: getBalanceStatusQueryService(),
+    operations: translateOperationsCircuitIds(getOperationsQueryService(), masterData),
+    balanceStatus: translateBalanceStatusCircuitIds(getBalanceStatusQueryService(), masterData),
     repository: new PrismaHoldupCertificateRepository(prisma),
     auditWriter: getAuditWriter(),
     transactionRunner: new PrismaTransactionRunner(prisma),

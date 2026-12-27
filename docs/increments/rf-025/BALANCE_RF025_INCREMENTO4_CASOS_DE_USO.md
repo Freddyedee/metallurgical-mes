@@ -112,6 +112,8 @@ Tipos, lint, arquitectura, unitarias, integración y compilación sin errores; t
 
 ## 9. Resultado
 
+**Corrección (2026-12-27):** D4-1 queda sustituida. `circuitId` es el identificador interno del circuito y los casos de uso envían ese valor. Como los datos simulados identifican por código, la traducción está en `infrastructure/composition/simulated-circuit-ids.ts` y se elimina con los adaptadores reales. Ya no hace falta el `contract-request` a S2.
+
 **Revisión posterior (2026-12-27):** D4-5 queda sustituida por I-13: solo se cubican circuitos `ACTIVO`.
 
 Pruebas unitarias y de integración, tipos, lint, arquitectura y compilación sin errores.

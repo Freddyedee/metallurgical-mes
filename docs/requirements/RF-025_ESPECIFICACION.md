@@ -384,7 +384,7 @@ Salvo indicación contraria, se usa el espesador de la sección 5.
 | B-04 | ¿Qué ley se sugiere? | La lectura de cierre; si falta, los lotes ponderados |
 | B-05 | ¿Se corrigen las lecturas del escenario de referencia? | Sí, conservando las masas |
 
-El detalle está en la propuesta técnica. B-06 trata de la integración con S2 y se resolvió el 2026-12-27: se pide por código de circuito. Falta el `contract-request` a S2.
+El detalle está en la propuesta técnica. B-06 trata de la integración con S2 y se resolvió el 2026-12-27: se pide por el identificador interno del circuito (corregida el 2026-12-27); los cruces de espesadores usan `vesselCode`.
 
 La regla de un circuito por espesador se cumple hoy en los datos iniciales de una base vacía; el catálogo de RF-005 todavía permite compartirlo. La garantía contra el doble conteo será la restricción única por espesador y día (incremento 3).
 

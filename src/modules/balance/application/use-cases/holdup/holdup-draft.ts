@@ -26,7 +26,7 @@ export async function draftHoldup(deps: HoldupDraftDependencies, input: CertifyH
   const now = deps.clock.now();
   assertDayFinished(context, now);
   const { circuit, vessels } = context.topology;
-  await assertNotSealed(deps.balanceStatus, input.productionDate, circuit.code);
+  await assertNotSealed(deps.balanceStatus, input.productionDate, circuit.id);
   if (await deps.repository.findByCircuitAndDate(circuit.id, input.productionDate)) {
     throw new BalanceApplicationError("CONFLICT", "El corte del circuito ya está certificado");
   }

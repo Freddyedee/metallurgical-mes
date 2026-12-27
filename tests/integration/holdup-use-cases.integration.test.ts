@@ -1,9 +1,13 @@
 /**
  * Casos de uso de RF-025 con datos maestros, configuración, persistencia y auditoría reales.
- * Criterios: CA-09, CA-13; D4-1. La autorización es un doble: se prueba en Identity.
+ * Criterios: CA-09, CA-13; B-06. La autorización es un doble: se prueba en Identity.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import {
+  translateBalanceStatusCircuitIds,
+  translateOperationsCircuitIds,
+} from "@/infrastructure/composition/simulated-circuit-ids";
 import { PrismaTransactionRunner } from "@/infrastructure/database/prisma-transaction-runner";
 import { PrismaAuditWriter } from "@/modules/audit/adapters/outbound/prisma-audit-writer";
 import type { AuditWriter } from "@/modules/audit/ports/inbound/audit-writer";
@@ -34,8 +38,14 @@ function dependencies(auditWriter?: AuditWriter) {
     },
     masterData: new PrismaMasterDataQueryService(prisma),
     operationalConfig: new PrismaOperationalConfigReader(prisma),
-    operations: new SeededOperationsQueryService(new SeededOperationsStore()),
-    balanceStatus: new SeededBalanceStatusQueryService({ certified: false }),
+    operations: translateOperationsCircuitIds(
+      new SeededOperationsQueryService(new SeededOperationsStore()),
+      new PrismaMasterDataQueryService(prisma),
+    ),
+    balanceStatus: translateBalanceStatusCircuitIds(
+      new SeededBalanceStatusQueryService({ certified: false }),
+      new PrismaMasterDataQueryService(prisma),
+    ),
     repository: new PrismaHoldupCertificateRepository(prisma),
     auditWriter: auditWriter ?? new PrismaAuditWriter(prisma),
     transactionRunner: new PrismaTransactionRunner(prisma),

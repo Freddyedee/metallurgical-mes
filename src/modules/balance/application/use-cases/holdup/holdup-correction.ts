@@ -96,7 +96,7 @@ export async function recalculateCorrection(
   if (current.revision !== input.expectedRevision) {
     throw new BalanceApplicationError("CONFLICT", "El certificado cambió; revise la versión actual");
   }
-  await assertNotSealed(deps.balanceStatus, current.productionDate, current.circuitCode);
+  await assertNotSealed(deps.balanceStatus, current.productionDate, current.circuitId);
 
   // Antes de calcular, para que el aviso señale el metal y no una regla genérica.
   assertNothingRemoved(current.vessels, input.vessels);

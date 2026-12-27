@@ -17,11 +17,11 @@ function edit(certificateId: string, overrides: Record<string, unknown> = {}) {
 }
 
 describe("precarga", () => {
-  it("CA-03: precarga lecturas y ley pidiendo a operación por código (D4-1)", async () => {
+  it("CA-03: precarga lecturas y ley pidiendo a operación por identificador (B-06)", async () => {
     const { prepare, state, repository } = createWorld();
     const prepared = await prepare.execute(prepareInput);
 
-    expect(state.requestedCircuits).toEqual(["CIR-FLOT-01"]);
+    expect(state.requestedCircuits).toEqual(["circuit-1"]);
     expect(prepared.vessels[0].reading?.bedHeightM).toBe("1.6000");
     expect(prepared.vessels[0].suggestedGrades).toEqual([
       { elementSymbol: "Cu", grade: "25.000000", source: "ESTIMADA" },

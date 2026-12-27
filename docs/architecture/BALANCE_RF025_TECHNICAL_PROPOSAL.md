@@ -73,6 +73,8 @@ Es un archivo compartido, por lo que requiere un PR aparte con etiqueta `shared`
 
 **Problema.** `master-data` identifica circuitos y espesadores por UUID. El adaptador simulado de `operations` usa códigos (`CIR-FLOT-01`), así que consultarlo con el UUID no devuelve lecturas.
 
+**Resolución (2026-12-27).** `circuitId` es el identificador interno; los espesadores se relacionan por `vesselCode`. La recomendación original que sigue queda sin efecto en lo relativo al código.
+
 **Recomendación.** Relacionar los espesadores por `vesselCode`, que ya existe en el contrato, y acordar con S2 que el parámetro `circuitId` acepte UUID o código, también en el adaptador real. El adaptador simulado ya acepta el código. Requiere un `contract-request` a S2; no cambia la firma.
 
 ## 3. Reglas de cálculo

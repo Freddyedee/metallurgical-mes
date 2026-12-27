@@ -131,8 +131,8 @@ export function createWorld() {
     operations: {
       areAllShiftsClosed: async () => true,
       getProductionLotsByPeriod: async () => [
-        { circuitCode: "CIR-FLOT-01", primaryElementSymbol: "Cu", officialTms: d("10"), gradePct: d("20") },
-        { circuitCode: "CIR-FLOT-01", primaryElementSymbol: "Cu", officialTms: d("20"), gradePct: d("26") },
+        { circuitId: "circuit-1", primaryElementSymbol: "Cu", officialTms: d("10"), gradePct: d("20") },
+        { circuitId: "circuit-1", primaryElementSymbol: "Cu", officialTms: d("20"), gradePct: d("26") },
       ],
       getPeriodOperationalSummary: async (_range: unknown, circuitId: string) => {
         state.requestedCircuits.push(circuitId);

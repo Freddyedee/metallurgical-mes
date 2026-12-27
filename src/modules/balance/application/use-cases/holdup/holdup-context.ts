@@ -2,7 +2,7 @@
  * Datos y comprobaciones comunes: circuito, corte, elementos y bloqueo por balance sellado.
  *
  * Trazabilidad: RF-025.02, .15; I-01, I-13; D4-2, D4-4, D5-3.
- * A operación y a balance se les pide por código de circuito (D4-1).
+ * A operación y a balance se les pide por el identificador interno del circuito (B-06).
  */
 import type { ValuableElement } from "@/modules/balance/application/dto/holdup/holdup-dto";
 import { BalanceApplicationError } from "@/modules/balance/application/errors/balance-application-error";
@@ -69,11 +69,11 @@ export function assertDayFinished(context: HoldupContext, now: Date): void {
 export async function isSealed(
   balanceStatus: BalanceStatusQueryService,
   productionDate: string,
-  circuitCode: string,
+  circuitId: string,
 ): Promise<boolean> {
   const days = [productionDate, shiftProductionDate(productionDate, 1)];
   const certified = await Promise.all(
-    days.map((day) => balanceStatus.isPeriodBalanceCertified(day, circuitCode)),
+    days.map((day) => balanceStatus.isPeriodBalanceCertified(day, circuitId)),
   );
   return certified.some(Boolean);
 }
@@ -81,9 +81,9 @@ export async function isSealed(
 export async function assertNotSealed(
   balanceStatus: BalanceStatusQueryService,
   productionDate: string,
-  circuitCode: string,
+  circuitId: string,
 ): Promise<void> {
-  if (await isSealed(balanceStatus, productionDate, circuitCode)) {
+  if (await isSealed(balanceStatus, productionDate, circuitId)) {
     throw new BalanceApplicationError(
       "BUSINESS_RULE_VIOLATION",
       "El balance del día o del día siguiente ya está certificado",

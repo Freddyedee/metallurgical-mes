@@ -1,7 +1,7 @@
 /**
  * Caso de uso PrepareHoldup: precarga sin guardar (CU-025, pasos 1 y 2).
  *
- * Trazabilidad: RF-025.01, .03, .04, .08; D4-1, D4-3; CA-01, CA-03, CA-06.
+ * Trazabilidad: RF-025.01, .03, .04, .08; B-06, D4-3; CA-01, CA-03, CA-06.
  */
 import type {
   HoldupGradeInput,
@@ -76,13 +76,13 @@ export class PrepareHoldup {
 
     const [existing, sealed, summary, dayLots, allShiftsClosed, elements] = await Promise.all([
       this.deps.repository.findByCircuitAndDate(circuit.id, input.productionDate),
-      isSealed(this.deps.balanceStatus, input.productionDate, circuit.code),
-      this.deps.operations.getPeriodOperationalSummary(context.range, circuit.code),
+      isSealed(this.deps.balanceStatus, input.productionDate, circuit.id),
+      this.deps.operations.getPeriodOperationalSummary(context.range, circuit.id),
       this.deps.operations.getProductionLotsByPeriod(context.range),
       this.deps.operations.areAllShiftsClosed(context.range),
       loadValuableElements(this.deps.masterData),
     ]);
-    const lots = dayLots.filter((lot) => lot.circuitCode === circuit.code);
+    const lots = dayLots.filter((lot) => lot.circuitId === circuit.id);
     const applicable = new Set(
       selectHoldupVessels(
         vessels.map((vessel) => ({ ...vessel, vesselId: vessel.id, vesselCode: vessel.code, geometry: vessel })),
