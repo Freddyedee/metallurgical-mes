@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | APROBADA por el responsable humano (2026-12-26). Cada incremento requiere autorización; los incrementos 1 a 4 están implementados (2026-12-27) |
+| Estado | APROBADA por el responsable humano (2026-12-26). Cada incremento requiere autorización; los incrementos 1 a 5 están implementados (2026-12-27); informe en `docs/increments/rf-025/RF-025_CIERRE.md` |
 | Fecha | 2026-12-26 |
 | Subsistema | S3 — Balance y Reconciliación Metalúrgica |
 | Fuente vigente | RF-025 en `docs/requirements/02_Especificacion_Software_MES_V1.md` (v1.1) y `D-09` |
@@ -450,4 +450,4 @@ El código está en `src/modules/balance/domain/holdup/` y las pruebas en `tests
 - [x] B-01 a B-05 decididas.
 - [x] I-01 a I-13 validadas.
 - [x] Ejemplo resuelto revisado por el responsable humano.
-- [x] Autorización de RF-025 registrada en `docs/management/PROJECT_STATUS.md` (incrementos 1 a 4).
+- [x] Autorización de RF-025 registrada en `docs/management/PROJECT_STATUS.md` (incrementos 1 a 5).
