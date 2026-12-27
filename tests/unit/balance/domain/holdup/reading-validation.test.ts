@@ -80,3 +80,25 @@ describe("CA-04 — ley dentro del rango del elemento", () => {
     expect(validateGrade({ grade: d("-1"), minGrade: d("-5"), maxGrade: d("5") })).toHaveLength(1);
   });
 });
+
+describe("P-2 — precisión de las entradas (igual a la que se conserva)", () => {
+  it("rechaza lecturas con más de 4 decimales", () => {
+    expect(
+      invalidFields({
+        bedHeightM: d("1.60001"),
+        pulpDensityGPerCm3: d("1.66501"),
+        solidsPct: d("63.01001"),
+      }),
+    ).toEqual(["bedHeightM", "pulpDensityGPerCm3", "solidsPct"]);
+  });
+
+  it("acepta 4 decimales y ceros finales", () => {
+    expect(invalidFields({ bedHeightM: d("1.6001"), solidsPct: d("63.01000000") })).toEqual([]);
+  });
+
+  it("rechaza leyes con más de 6 decimales y acepta 6", () => {
+    const range = { minGrade: d("0"), maxGrade: d("100") };
+    expect(validateGrade({ grade: d("25.000001"), ...range })).toEqual([]);
+    expect(validateGrade({ grade: d("25.0000001"), ...range })).toHaveLength(1);
+  });
+});

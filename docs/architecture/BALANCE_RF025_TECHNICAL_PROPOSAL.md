@@ -1,6 +1,6 @@
 # Propuesta técnica — RF-025: cubicación de inventario en tránsito (WIP)
 
-- **Estado:** PROPUESTA. B-01 a B-05 aprobadas por el responsable humano (2026-12-26); distribución de archivos y límites de tamaño (sección 4) aprobados el mismo día. B-06 sigue pendiente. Incrementos 1 y 2 implementados; reconciliado el 2026-12-27. No autoriza por sí misma cambios de código, esquema ni contratos.
+- **Estado:** PROPUESTA. B-01 a B-05 aprobadas por el responsable humano (2026-12-26); distribución de archivos y límites de tamaño (sección 4) aprobados el mismo día. B-06 sigue pendiente. Incrementos 1 a 3 implementados; reconciliado el 2026-12-27. No autoriza por sí misma cambios de código, esquema ni contratos.
 - **Fecha:** 2026-12-26
 - **Módulo:** `balance` (S3)
 - **Especificación:** `docs/requirements/RF-025_ESPECIFICACION.md` define el requisito; este documento define el diseño.
@@ -216,7 +216,7 @@ La subnavegación vive en `balance/layout.tsx`; no se toca `navigation.ts`.
 |---|---|---|---|
 | 1 | Dominio, pruebas unitarias y límites de tamaño en ESLint | Autorización para programar | Hecho (`66597fc`) |
 | 2 | Cambios compartidos (PR `shared`): datos de B-02 y B-05, y regla que impida al dominio importar otras capas de su módulo | Revisión del guardián | Hecho (`3c0e228`), sin PR |
-| 3 | Esquema, repositorio e integración | 1 | Pendiente de autorización |
+| 3 | Esquema, repositorio e integración | 1 | Hecho; detalle en `BALANCE_RF025_INCREMENTO3_PERSISTENCIA.md` |
 | 4 | Casos de uso y composición | 3, B-06 | Pendiente |
 | 5 | Interfaz y E2E | 2, 4 | Pendiente |
 

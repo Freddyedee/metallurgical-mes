@@ -4,3 +4,106 @@
 // Reservado para desarrollo paralelo (WP-0.1b).
 // Todos los modelos y enums definidos aquí deben declarar `@@schema("balance")`.
 // ============================================================================
+
+enum HoldupCertificateStatus {
+  INVENTARIO_TRANSITO_CUBICADO
+
+  @@map("holdup_certificate_status")
+  @@schema("balance")
+}
+
+enum HoldupVesselStatus {
+  ACTIVO
+  EN_MANTENIMIENTO
+
+  @@map("holdup_vessel_status")
+  @@schema("balance")
+}
+
+enum HoldupGradeUnit {
+  PERCENT       @map("%")
+  GRAMS_PER_TON @map("g/t")
+
+  @@map("holdup_grade_unit")
+  @@schema("balance")
+}
+
+enum HoldupGradeSource {
+  ESTIMADA
+  ENSAYO_UNDERFLOW
+
+  @@map("holdup_grade_source")
+  @@schema("balance")
+}
+
+// ----------------------------------------------------------------------------
+// RF-025 — Cubicación de inventario en tránsito. Sin @relation hacia otros esquemas (P2).
+// ----------------------------------------------------------------------------
+
+model HoldupCertificate {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  code               String                  @unique @db.VarChar(32)
+  productionDate     DateTime                @map("production_date") @db.Date
+  sequence           Int                     @db.SmallInt
+  circuitId          String                  @map("circuit_id") @db.Uuid
+  circuitCode        String                  @map("circuit_code") @db.VarChar(64)
+  cutAt              DateTime                @map("cut_at") @db.Timestamptz(3)
+  parametersRevision Int                     @map("parameters_revision")
+  status             HoldupCertificateStatus @default(INVENTARIO_TRANSITO_CUBICADO)
+  certifiedByUserId  String                  @map("certified_by_user_id") @db.VarChar(128)
+  certifiedAt        DateTime                @map("certified_at") @db.Timestamptz(3)
+  updatedByUserId    String?                 @map("updated_by_user_id") @db.VarChar(128)
+  updatedAt          DateTime?               @map("updated_at") @db.Timestamptz(3)
+  revision           Int                     @default(1)
+
+  vessels HoldupVesselMeasurement[]
+
+  @@unique([productionDate, sequence])
+  @@unique([circuitId, productionDate])
+  @@unique([id, productionDate])
+  @@map("holdup_certificates")
+  @@schema("balance")
+}
+
+model HoldupVesselMeasurement {
+  id               String             @id @default(uuid()) @db.Uuid
+  certificateId    String             @map("certificate_id") @db.Uuid
+  productionDate   DateTime           @map("production_date") @db.Date
+  thickenerId      String             @map("thickener_id") @db.Uuid
+  vesselCode       String             @map("vessel_code") @db.VarChar(64)
+  vesselStatus     HoldupVesselStatus @map("vessel_status")
+  includeInDeltaI  Boolean            @map("include_in_delta_i")
+  diameterM        Decimal            @map("diameter_m") @db.Decimal(12, 4)
+  cylinderHeightM  Decimal            @map("cylinder_height_m") @db.Decimal(12, 4)
+  coneHeightM      Decimal            @map("cone_height_m") @db.Decimal(12, 4)
+  maxBedHeightM    Decimal            @map("max_bed_height_m") @db.Decimal(12, 4)
+  bedHeightM       Decimal            @map("bed_height_m") @db.Decimal(12, 4)
+  pulpDensity      Decimal?           @map("pulp_density") @db.Decimal(9, 4)
+  solidsPct        Decimal?           @map("solids_pct") @db.Decimal(9, 4) // PERCENT
+  volumeM3         Decimal            @map("volume_m3") @db.Decimal(16, 4)
+  dryMassTms       Decimal            @map("dry_mass_tms") @db.Decimal(16, 4) // MASS_T
+
+  certificate HoldupCertificate @relation(fields: [certificateId, productionDate], references: [id, productionDate], onDelete: Restrict, onUpdate: Restrict)
+  grades      HoldupVesselGrade[]
+
+  @@unique([certificateId, thickenerId])
+  @@unique([thickenerId, productionDate])
+  @@map("holdup_vessel_measurements")
+  @@schema("balance")
+}
+
+model HoldupVesselGrade {
+  id             String            @id @default(uuid()) @db.Uuid
+  measurementId  String            @map("measurement_id") @db.Uuid
+  elementSymbol  String            @map("element_symbol") @db.VarChar(8)
+  unit           HoldupGradeUnit
+  grade          Decimal           @db.Decimal(14, 6) // GRADE
+  source         HoldupGradeSource
+  assayReference String?           @map("assay_reference") @db.VarChar(64)
+
+  measurement HoldupVesselMeasurement @relation(fields: [measurementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([measurementId, elementSymbol])
+  @@map("holdup_vessel_grades")
+  @@schema("balance")
+}

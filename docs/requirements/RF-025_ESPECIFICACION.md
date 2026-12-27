@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | APROBADA por el responsable humano (2026-12-26). Cada incremento requiere autorización; los incrementos 1 y 2 están implementados (reconciliado el 2026-12-27) |
+| Estado | APROBADA por el responsable humano (2026-12-26). Cada incremento requiere autorización; los incrementos 1 a 3 están implementados (2026-12-27) |
 | Fecha | 2026-12-26 |
 | Subsistema | S3 — Balance y Reconciliación Metalúrgica |
 | Fuente vigente | RF-025 en `docs/Sprint-0/02_Especificacion_Software_MES_V1.md` (v1.1) y `D-09` |
@@ -77,7 +77,8 @@ ACT-04 y ACT-05 no intervienen directamente: sus registros llegan a través de S
 | Nivel de cama | h | m | RF-023 o ACT-06 | 0 ≤ h ≤ hmax, sin superar Hc + Hcil |
 | Densidad de pulpa | ρ | g/cm³, equivalente a t/m³ | RF-023 o ACT-06 | > 1.0 cuando h > 0 |
 | Sólidos | S | % | RF-023 o ACT-06 | 0 ≤ S ≤ 100 |
-| Ley por metal | g | % o g/t | Sugerida o ACT-06 | Dentro del rango de RF-004; las leyes en % de un espesador suman como máximo 100 % **[I-07]**; al menos un metal valioso cuando la cama tiene sólidos |
+| Ley por metal | g | % o g/t | Sugerida o ACT-06 | Dentro del rango de RF-004; las leyes en % de un espesador suman como máximo 100 % **[I-07]**; al menos un metal valioso cuando la cama tiene sólidos; máximo 6 decimales **[I-08]** |
+| Precisión de las lecturas | — | — | Sistema | Máximo 4 decimales en nivel, densidad y sólidos **[I-08]** |
 | Estado del espesador | — | — | RF-005 | `ACTIVO` o `EN_MANTENIMIENTO` **[I-06]** |
 | Origen de la ley | — | — | Sistema o ACT-06 | `ESTIMADA` o `ENSAYO_UNDERFLOW` |
 | Certificado anterior | — | — | S3 | Para calcular ΔI |
@@ -387,7 +388,7 @@ El detalle está en la propuesta técnica. B-06 trata de la integración con S2 
 
 La regla de un circuito por espesador se cumple hoy en los datos iniciales de una base vacía; el catálogo de RF-005 todavía permite compartirlo. La garantía contra el doble conteo será la restricción única por espesador y día (incremento 3).
 
-### Interpretaciones validadas (I-01 a I-04: 2026-12-26; I-05 a I-07: 2026-12-27)
+### Interpretaciones validadas (I-01 a I-04: 2026-12-26; I-05 a I-08: 2026-12-27)
 
 | ID | Interpretación | Motivo |
 |---|---|---|
@@ -398,6 +399,9 @@ La regla de un circuito por espesador se cumple hoy en los datos iniciales de un
 | I-05 | Si falta la ley de un metal en un espesador con masa, la variación de ese metal no está disponible; la de masa sí | Tratarla como cero inventaría una variación. Un espesador vacío sí contiene cero metal |
 | I-06 | Se cubican los espesadores `ACTIVO` y `EN_MANTENIMIENTO`, no los `INACTIVO`. Uno en mantenimiento siempre se mide; si está vacío, se registra h = 0 | La v1.1 no lo precisa; el análisis integral incluye los que están en mantenimiento con remanente. Medirlo evita omitir material |
 | I-07 | Las leyes en % de un espesador suman como máximo 100 %. Las leyes en g/t no entran en la suma | Invariante composicional de la v1.1 |
+| I-08 | Las lecturas admiten hasta 4 decimales y las leyes hasta 6 | Es la precisión que se conserva; recalcular desde lo guardado debe dar lo mismo (RN-15) |
+| I-09 | No hay certificado mensual: el cierre mensual usa los certificados diarios del último día de cada mes | Evita duplicar datos |
+| I-10 | La edición corrige lecturas y leyes; no cambia de espesadores ni quita metales | La aplicación no tiene permiso de borrado |
 
 ### Defectos encontrados en las fuentes
 
@@ -415,7 +419,8 @@ No se han modificado los documentos originales.
 | Origen | Requisitos | Criterios | Código | Prueba |
 |---|---|---|---|---|
 | PR-012, SUP-04 | RF-025.01 | CA-01 | `holdup-certificate.ts` | `holdup-certificate.test.ts` |
-| PR-012, SUP-04 | RF-025.02 a .04 | CA-02, CA-03 | Pendiente | Pendiente |
+| PR-012, SUP-04 | RF-025.02 | CA-02 | Parcial: restricción única y repositorio; falta el caso de uso | `holdup-certificate-repository.integration.test.ts` |
+| v1.1, SUP-01 | RF-025.03, .04 | CA-03 | Pendiente | Pendiente |
 | RN-03 | RF-025.05 | CA-04 | `reading-validation.ts`, `holdup-certificate.ts` | `reading-validation.test.ts`, `holdup-certificate.test.ts` |
 | SUP-04, RN-24 | RF-025.06, .07, RQ-01 | CA-05 | `bed-volume.ts`, `dry-mass.ts` | `calculations.test.ts`, `demo-scenario.test.ts` |
 | v1.1 | RF-025.08, .09 | CA-06 | Pendiente | Pendiente |
@@ -423,11 +428,11 @@ No se han modificado los documentos originales.
 | RN-15, PR-012 | RF-025.11 | CA-08 | `inventory-variation.ts` | `inventory-variation.test.ts`, `demo-scenario.test.ts` |
 | DA-005 | RQ-04 | — | Todo `domain/holdup/`, `scripts/check-architecture.ts` | `check-architecture.test.ts` (R1_DOMAIN_INTERNAL) |
 | RN-09, RN-17, D-09 | RF-025.12, .14, .15 | CA-09, CA-11 | Pendiente | Pendiente |
-| RN-15 | RF-025.13 | CA-10 | Parcial: `holdup-certificate.ts` copia y congela en memoria; falta persistir | Parcial: `holdup-certificate.test.ts` |
+| RN-15 | RF-025.13 | CA-10 | `holdup-certificate.ts`, migración `holdup_certificates`, repositorio | `holdup-certificate.test.ts`, `holdup-certificate-repository.integration.test.ts` |
 | NEC-07, RF-002, RF-007 | RF-025.16, .17, RQ-02, RQ-03 | CA-12, CA-13 | Pendiente | Pendiente |
-| PR-012 (sin doble conteo) | RF-025.18 | CA-14 | Parcial: `prisma/seed.ts`; falta la restricción única | Parcial: `e2e-db-reset.integration.test.ts` |
+| PR-012 (sin doble conteo) | RF-025.18 | CA-14 | Restricción única en base de datos, `prisma/seed.ts` | `holdup-certificate-repository.integration.test.ts`, `e2e-db-reset.integration.test.ts` |
 
-El código está en `src/modules/balance/domain/holdup/` y las pruebas en `tests/unit/balance/domain/holdup/`. Corresponden al incremento 1, implementado y verificado localmente, y aprobado por el responsable humano el 2026-12-27 junto con I-05 a I-07. El incremento 2 (datos de referencia y regla de dominio) se implementó y verificó localmente el 2026-12-27. Lo cubierto es el cálculo y sus datos; casos de uso, base de datos e interfaz siguen pendientes.
+El código está en `src/modules/balance/domain/holdup/` y las pruebas en `tests/unit/balance/domain/holdup/`. Corresponden al incremento 1, implementado y verificado localmente, y aprobado por el responsable humano el 2026-12-27 junto con I-05 a I-07. El incremento 2 (datos de referencia y regla de dominio) se implementó y verificó localmente el 2026-12-27. El incremento 3 (tablas, migración y repositorio) se implementó y verificó localmente el 2026-12-27. Casos de uso e interfaz siguen pendientes.
 
 ### Reglas para los agentes que implementen
 
@@ -440,6 +445,6 @@ El código está en `src/modules/balance/domain/holdup/` y las pruebas en `tests
 ### Condición para aprobar la especificación
 
 - [x] B-01 a B-05 decididas.
-- [x] I-01 a I-07 validadas.
+- [x] I-01 a I-10 validadas.
 - [x] Ejemplo resuelto revisado por el responsable humano.
-- [x] Autorización de RF-025 registrada en `docs/PROJECT_STATUS.md` (incrementos 1 y 2).
+- [x] Autorización de RF-025 registrada en `docs/PROJECT_STATUS.md` (incrementos 1 a 3).

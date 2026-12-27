@@ -43,6 +43,17 @@ export interface FieldViolation {
 
 const NUMBER_REQUIRED = "Debe ser un número decimal válido";
 
+/** P-2: la precisión admitida es la que se conserva, para poder recalcular igual (RN-15). */
+const READING_DECIMALS = 4;
+const GRADE_DECIMALS = 6;
+
+function precisionViolations(field: string, value: DecimalString | null, max: number): FieldViolation[] {
+  const decimal = parse(value);
+  return decimal !== null && decimal.decimalPlaces() > max
+    ? [violation(field, `Admite como máximo ${max} decimales`)]
+    : [];
+}
+
 function parse(value: DecimalString | null): MesDecimal | null {
   return isDecimalString(value) ? dec(value) : null;
 }
@@ -95,11 +106,16 @@ export function validateBedReading(
 ): ReadonlyArray<FieldViolation> {
   const height = parse(reading.bedHeightM);
   const hasBed = height === null || !height.isZero();
-  return [
+  const limits = [
     ...checkBedHeight(geometry, height),
     ...checkDensity(reading.pulpDensityGPerCm3, hasBed),
     ...checkSolids(reading.solidsPct, hasBed),
   ];
+  const rejected = new Set(limits.map(({ field }) => field));
+  const precision = (["bedHeightM", "pulpDensityGPerCm3", "solidsPct"] as const)
+    .filter((field) => !rejected.has(field))
+    .flatMap((field) => precisionViolations(field, reading[field], READING_DECIMALS));
+  return [...limits, ...precision];
 }
 
 /** Comprueba la ley contra el rango oficial del elemento (RF-004). */
@@ -116,7 +132,7 @@ export function validateGrade(input: {
   if (grade.lessThan(min) || grade.greaterThan(dec(input.maxGrade))) {
     return [violation("grade", `Debe estar entre ${toDecimalString(min)} y ${input.maxGrade}`)];
   }
-  return [];
+  return precisionViolations("grade", input.grade, GRADE_DECIMALS);
 }
 
 /** I-07: las leyes en g/t no entran en la suma. */
