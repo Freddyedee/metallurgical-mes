@@ -10,11 +10,13 @@ export function GradeFields({
   element,
   suggestion,
   error,
+  hint,
 }: {
   readonly vesselId: string;
   readonly element: ValuableElement;
   readonly suggestion: HoldupGradeInput | undefined;
   readonly error: string | undefined;
+  readonly hint: string;
 }) {
   const key = `${vesselId}.${element.elementSymbol}`;
   const label = `${element.elementSymbol} (${element.unit})`;
@@ -24,7 +26,7 @@ export function GradeFields({
         id={`grade.${key}`}
         label={`Ley ${label}`}
         error={error}
-        helperText={`${suggestion ? "Ley sugerida" : "Opcional"}. De ${formatDecimal(element.minGrade)} a ${formatDecimal(element.maxGrade)} ${element.unit}`}
+        helperText={`${suggestion ? hint : "Opcional"}. De ${formatDecimal(element.minGrade)} a ${formatDecimal(element.maxGrade)} ${element.unit}`}
       >
         <Input
           id={`grade.${key}`}
@@ -41,7 +43,13 @@ export function GradeFields({
         </Select>
       </FormField>
       <FormField id={`ref.${key}`} label={`Referencia ${element.elementSymbol}`}>
-        <Input id={`ref.${key}`} name={`ref.${key}`} maxLength={64} placeholder="Opcional" />
+        <Input
+          id={`ref.${key}`}
+          name={`ref.${key}`}
+          maxLength={64}
+          placeholder="Opcional"
+          defaultValue={suggestion?.assayReference ?? ""}
+        />
       </FormField>
     </div>
   );

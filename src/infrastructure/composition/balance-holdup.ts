@@ -13,6 +13,7 @@ import { PrismaTransactionRunner } from "@/infrastructure/database/prisma-transa
 import { PrismaHoldupCertificateRepository } from "@/modules/balance/adapters/outbound/holdup/prisma-holdup-certificate-repository";
 import { CertifyHoldup } from "@/modules/balance/application/use-cases/holdup/certify-holdup";
 import { GetHoldupFormOptions } from "@/modules/balance/application/use-cases/holdup/get-holdup-form-options";
+import { PreviewCorrection } from "@/modules/balance/application/use-cases/holdup/preview-correction";
 import { PreviewHoldup } from "@/modules/balance/application/use-cases/holdup/preview-holdup";
 import { GetHoldup } from "@/modules/balance/application/use-cases/holdup/get-holdup";
 import { ListHoldups } from "@/modules/balance/application/use-cases/holdup/list-holdups";
@@ -39,6 +40,7 @@ export function getHoldupComposition() {
     getHoldup: new GetHoldup(deps),
     listHoldups: new ListHoldups(deps),
     previewHoldup: new PreviewHoldup(deps),
+    previewCorrection: new PreviewCorrection(deps),
     getFormOptions: new GetHoldupFormOptions(deps),
   });
 }

@@ -16,8 +16,8 @@ import type { TransactionRunner } from "@/modules/balance/ports/outbound/transac
 import type { AuthorizationService } from "@/modules/identity/ports/inbound/authorization-service";
 import type { MasterDataQueryService } from "@/modules/master-data/ports/inbound/master-data-query-service";
 
-import { auditSnapshot, calculateVesselRecords } from "./holdup-calculation";
-import { assertNotSealed, loadValuableElements } from "./holdup-context";
+import { auditSnapshot } from "./holdup-calculation";
+import { hasChanges, recalculateCorrection } from "./holdup-correction";
 
 export interface UpdateHoldupDependencies {
   readonly authorizationService: AuthorizationService;
@@ -44,21 +44,10 @@ export class UpdateHoldup {
         reason: "Indique por qué se corrige el certificado",
       });
     }
-    const current = await this.deps.repository.findById(input.certificateId);
-    if (current === null) {
-      throw new BalanceApplicationError("NOT_FOUND", "El certificado no existe");
+    const { current, records } = await recalculateCorrection(this.deps, input);
+    if (!hasChanges(current.vessels, records)) {
+      throw new BalanceApplicationError("BUSINESS_RULE_VIOLATION", "No hay ningún cambio que guardar");
     }
-    if (current.revision !== input.expectedRevision) {
-      throw new BalanceApplicationError("CONFLICT", "El certificado cambió; revise la versión actual");
-    }
-    await assertNotSealed(this.deps.balanceStatus, current.productionDate, current.circuitCode);
-
-    const records = calculateVesselRecords(
-      current.vessels.map((vessel) => ({ ...vessel, stream: "CONCENTRADO" as const })),
-      input.vessels,
-      await loadValuableElements(this.deps.masterData),
-      current.vessels,
-    );
     const updatedAt = this.deps.clock.now();
 
     return this.deps.transactionRunner.runInTransaction(async () => {

@@ -4,6 +4,7 @@ import { dec, toDecimalString } from "@/shared/decimal/decimal";
 
 import { formatDecimal } from "./number-format";
 
+export const CORRECTION_STEPS = ["Editar", "Comparar", "Motivo y guardar"] as const;
 export const NEW_STEPS = ["Elegir corte", "Lecturas", "Calcular", "Certificar"] as const;
 
 /** `AAAA-MM-DD` → `dd/mm/aaaa`. */

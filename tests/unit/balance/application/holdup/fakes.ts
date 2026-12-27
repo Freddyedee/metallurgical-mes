@@ -2,6 +2,7 @@
 import type { AuditEvent } from "@/modules/audit/ports/inbound/audit-writer";
 import type { CertifyHoldupInput, HoldupVesselInput } from "@/modules/balance/application/dto/holdup/holdup-dto";
 import { GetHoldupFormOptions } from "@/modules/balance/application/use-cases/holdup/get-holdup-form-options";
+import { PreviewCorrection } from "@/modules/balance/application/use-cases/holdup/preview-correction";
 import { PreviewHoldup } from "@/modules/balance/application/use-cases/holdup/preview-holdup";
 import { CertifyHoldup } from "@/modules/balance/application/use-cases/holdup/certify-holdup";
 import { GetHoldup } from "@/modules/balance/application/use-cases/holdup/get-holdup";
@@ -172,6 +173,7 @@ export function createWorld() {
     prepare: new PrepareHoldup(deps),
     get: new GetHoldup(deps),
     preview: new PreviewHoldup(deps),
+    correction: new PreviewCorrection(deps),
     options: new GetHoldupFormOptions(deps),
   };
 }

@@ -16,10 +16,12 @@ export function VesselFields({
   vessel,
   elements,
   errors,
+  gradeHint = "Ley sugerida",
 }: {
   readonly vessel: PreparedVessel;
   readonly elements: ReadonlyArray<ValuableElement>;
   readonly errors: Readonly<Record<string, string>>;
+  readonly gradeHint?: string;
 }) {
   const general = errors[`${vessel.vesselCode}.grades`];
   const help = readingHelp(vessel.geometry);
@@ -58,6 +60,7 @@ export function VesselFields({
           key={element.elementSymbol}
           vesselId={vessel.vesselId}
           element={element}
+          hint={gradeHint}
           suggestion={vessel.suggestedGrades.find((item) => item.elementSymbol === element.elementSymbol)}
           error={errors[`${vessel.vesselCode}.grades.${element.elementSymbol}`]}
         />

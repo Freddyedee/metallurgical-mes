@@ -42,6 +42,14 @@ export interface UpdateHoldupInput {
   readonly vessels: ReadonlyArray<HoldupVesselInput>;
 }
 
+export type PreviewCorrectionInput = Omit<UpdateHoldupInput, "reason">;
+
+export interface CorrectionPreview {
+  readonly hasChanges: boolean;
+  readonly before: HoldupPreview;
+  readonly after: HoldupPreview;
+}
+
 export interface GetHoldupInput {
   readonly sessionId: string;
   readonly certificateId: string;
