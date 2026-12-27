@@ -290,13 +290,15 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 ## Siguiente tarea autorizada
 
-**RF-025, incremento 1 (autorizado por el responsable humano, 2026-12-26):** cálculo de dominio de la cubicación de inventario en tránsito, sus pruebas unitarias y los límites de tamaño de archivo en `balance`. Alcance en `docs/requirements/RF-025_ESPECIFICACION.md` y `docs/architecture/BALANCE_RF025_TECHNICAL_PROPOSAL.md`. Aprobado el 2026-12-27, con las interpretaciones I-05 a I-07 de la especificación. No habilita los incrementos 2 a 5 ni el resto de `S3`.
+**RF-025, incremento 1 (autorizado por el responsable humano, 2026-12-26):** cálculo de dominio de la cubicación de inventario en tránsito, sus pruebas unitarias y los límites de tamaño de archivo en `balance`. Alcance en `docs/requirements/RF-025_ESPECIFICACION.md` y `docs/architecture/BALANCE_RF025_TECHNICAL_PROPOSAL.md`. Aprobado el 2026-12-27, con las interpretaciones I-05 a I-07 de la especificación. 
+
+**RF-025, incremento 2 (autorizado por el responsable humano, 2026-12-27):** datos de referencia compartidos (B-02, B-05) y regla `R1_DOMAIN_INTERNAL`, según `docs/architecture/BALANCE_RF025_INCREMENTO2_PROPUESTA.md`. Implementado y verificado localmente; pendiente de PR hacia `develop`. Los incrementos 3 a 5 de RF-025 y el resto de `S3` no están autorizados.
 
 Para todo lo demás: esperar autorización humana explícita para definir la prioridad global posterior a `M0.1` (evaluando durante el análisis arquitectónico global la continuación por `M0.2`/`M0.3` frente a la alternativa del ensayo técnico sobre `S3`, sin prioridad preaprobada).
 
 ## Restricciones temporales
 
-Tras el cierre formal de **Gate G7** y **M0.1** se mantienen prohibidos hasta nueva autorización humana, con la única excepción de RF-025, incremento 1, indicada arriba:
+Tras el cierre formal de **Gate G7** y **M0.1** se mantienen prohibidos hasta nueva autorización humana, con la única excepción de RF-025, incrementos 1 y 2, indicada arriba:
 
 - Iniciar `M0.2`, `M0.3` o análisis/implementación de subsistemas industriales `S1`–`S4`.
 - Declarar el MES completo terminado o el sistema apto para producción.

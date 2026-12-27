@@ -1,6 +1,6 @@
 # Propuesta técnica — RF-025, incremento 2: datos compartidos y regla de dominio
 
-- **Estado:** PROPUESTA para revisión. No autoriza cambios de código, datos ni esquema. Requiere la autorización del responsable humano.
+- **Estado:** APROBADA e IMPLEMENTADA (`3c0e228`), verificada localmente el 2026-12-27. Resultado en §8. Sin PR ni CI.
 - **Fecha:** 2026-12-27
 - **Aprobación:** D2-1 a D2-5 aprobadas el 2026-12-27; D2-2 revisada y aprobada el mismo día (`ESP-REL-02`).
 - **Módulo:** `balance` (S3), con cambios en `master-data`, `shared` y `scripts/`
@@ -35,7 +35,7 @@ Dejar los datos de referencia y el verificador de arquitectura en un estado cohe
 | D2-2 | Espesador de relaves (revisado 2026-12-27) | Cada espesador pertenece a un único circuito, también los de relaves: `ESP-REL-02` para `CIR-FLOT-02`, con la geometría de `ESP-REL-01`. | Una sola regla sin excepciones. Los relaves no entran en ΔI, así que el coste es una fila de datos. |
 | D2-3 | Lecturas del escenario (B-05) | Caso A: 1.50 m, 61.14 %, 1.666 g/cm³. Caso B: 1.60 m, 63.01 %, 1.665 g/cm³. Las masas declaradas no cambian. | Ver verificación en §4. |
 | D2-4 | Regla de dominio del verificador | Un archivo en `src/modules/<m>/domain/` solo puede importar `domain/` de su propio módulo, `src/shared/` y paquetes externos permitidos. | Hoy la regla R1.3 solo prohíbe `@prisma/client` y `next`. Un dominio podría importar `application/` o `adapters/` de su módulo sin que nadie lo detecte. |
-| D2-5 | Limitación del modelo geométrico (F-04) | Se declara como limitación académica: el modelo no está validado con datos de planta ni con un metalurgista. Se valida solo contra los valores de referencia de la especificación y contra una verificación independiente de alta precisión. | Es lo que corresponde a un proyecto académico. Se registra para que no se presente como validado. **Requiere confirmación del responsable humano.** |
+| D2-5 | Limitación del modelo geométrico (F-04) | Se declara como limitación académica: el modelo no está validado con datos de planta ni con un metalurgista. Se valida solo contra los valores de referencia de la especificación y contra una verificación independiente de alta precisión. | Es lo que corresponde a un proyecto académico. Se registra para que no se presente como validado. Confirmada el 2026-12-27. |
 
 ## 3. Diseño
 
@@ -83,13 +83,13 @@ Niveles según ISO/IEC/IEEE 29119. Qué prueba cada uno:
 |---|---|---|
 | Unitario | Casos de la regla `R1_DOMAIN_INTERNAL` (§3.4) | D2-4 |
 | Unitario (datos) | El escenario, pasado por `calculateHoldup`, da 40.0000 TMS en A y 50.0000 TMS en B; el ΔI con apertura de 40 TMS es 0 en A y +10.0000 TMS en B; el ΔM de cobre es +2.5000 t en B | CA-05, CA-08, B-05 |
-| Unitario (datos) | `ESP-CONC-02` aparece en `CIR-FLOT-02` y no en `CIR-FLOT-01`; `ESP-CONC-01` solo en `CIR-FLOT-01` | CA-01, B-02 |
+| Integración | Lista exacta de asignaciones: cada espesador en un único circuito | CA-01, B-02 |
 | Integración | Recuentos de `tests/integration/e2e-db-reset.integration.test.ts`: espesadores 2 → 4; asignaciones 4 → 4 | D2-1, D2-2 |
 | Regresión | `tests/unit/shared/mes-demo-scenario.test.ts` y los contratos de `master-data` y `operations` | Sin cambio de contrato |
 
 Las pruebas de integración requieren PostgreSQL. Si no está disponible localmente, se dice así en el informe; no se marca como verificada.
 
-**Pruebas que cambian por diseño:** las del recuento y las de `ESP-CONC-01` en `CIR-FLOT-02`. Se actualizan porque el dato cambia a propósito, no para hacer pasar una prueba. Se indicará cada cambio en el PR.
+**Pruebas que cambian por diseño:** el recuento de espesadores. Se actualizan porque el dato cambia a propósito, no para hacer pasar una prueba. Se indicará cada cambio en el PR.
 
 **Verificación del B-05 (realizada en esta propuesta):** con la fórmula de RF-025 (D = 12 m, Hc = 1.8 m):
 
@@ -127,10 +127,20 @@ Ambos casos cuadran a 4 decimales, como exige RQ-01. Esta comprobación se hizo 
 | Restricción única por espesador y día (B-02, base de datos) | Es persistencia | Incremento 3 |
 | Contrato con S2 para UUID o código (B-06) | Es integración | Antes del incremento 4 |
 
-## 8. Preguntas para el responsable humano
+## 8. Resultado
 
-1. ¿Apruebas D2-1 (`ESP-CONC-02` para `CIR-FLOT-02`) y D2-2 revisado (`ESP-REL-02`, sin espesadores compartidos)?
-2. ¿Apruebas D2-3, con los valores verificados en §4?
-3. ¿Apruebas D2-4, la regla `R1_DOMAIN_INTERNAL`, sabiendo que puede revelar violaciones existentes que se informarán antes de corregir?
-4. ¿Aceptas D2-5 como limitación académica declarada?
-5. ¿Autorizas el PR del incremento 2 hacia `develop`, sabiendo que la CI solo corre en PR hacia `main`?
+Las cinco preguntas de la propuesta (D2-1 a D2-5 y el destino del PR) se aprobaron el 2026-12-27.
+
+| Comprobación | Resultado |
+|---|---|
+| Tipos, lint y arquitectura (repositorio completo) | Sin violaciones |
+| Compilación | Sin errores |
+| Pruebas unitarias | 495 de 495 |
+| Pruebas de integración | 34 de 34, sobre un PostgreSQL 17 temporal creado desde `docker/postgres/init` |
+
+**Hallazgos**
+
+| Hallazgo | Efecto | Tratamiento |
+|---|---|---|
+| El seed usa `upsert` y no retira asignaciones | Re-sembrar una base anterior deja `CIR-FLOT-02` con sus dos espesadores antiguos y los dos nuevos | Recrear la base de desarrollo, con autorización |
+| El volumen de `postgres-test` es anterior a los esquemas actuales | `mes_migrator` no puede crearlos y la integración falla en ese contenedor | Recrear el volumen, con autorización |

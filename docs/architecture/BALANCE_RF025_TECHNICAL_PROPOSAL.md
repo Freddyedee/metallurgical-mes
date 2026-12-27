@@ -1,6 +1,6 @@
 # Propuesta técnica — RF-025: cubicación de inventario en tránsito (WIP)
 
-- **Estado:** PROPUESTA. B-01 a B-05 aprobadas por el responsable humano (2026-12-26); distribución de archivos y límites de tamaño (sección 4) aprobados el mismo día. B-06 sigue pendiente. No autoriza por sí misma cambios de código, esquema ni contratos.
+- **Estado:** PROPUESTA. B-01 a B-05 aprobadas por el responsable humano (2026-12-26); distribución de archivos y límites de tamaño (sección 4) aprobados el mismo día. B-06 sigue pendiente. Incrementos 1 y 2 implementados; reconciliado el 2026-12-27. No autoriza por sí misma cambios de código, esquema ni contratos.
 - **Fecha:** 2026-12-26
 - **Módulo:** `balance` (S3)
 - **Especificación:** `docs/requirements/RF-025_ESPECIFICACION.md` define el requisito; este documento define el diseño.
@@ -13,7 +13,7 @@ El Ingeniero Metalurgista (ACT-06) registra, por circuito y día de producción,
 
 | Incluido | Excluido |
 |---|---|
-| Espesadores `CONCENTRADO` con `includeInDeltaI = true` | Espesadores `RELAVES` y equipos `FILTRO` |
+| Espesadores `CONCENTRADO` con `includeInDeltaI = true`, no `INACTIVO` (I-06) | Espesadores `RELAVES` y equipos `FILTRO` |
 | Método geométrico: cono parcial o cono + cilindro | Factor de llenado (eliminado en v1.1) |
 | Precarga de lecturas de cierre y captura manual | Telemetría |
 | Ley `ESTIMADA` o `ENSAYO_UNDERFLOW` | Alerta por antigüedad del ensayo (eliminada en v1.1) |
@@ -34,6 +34,8 @@ El análisis original (`docs/context/`) describe un alcance mayor. Donde difiere
 **Problema.** `prisma/seed.ts` asigna `ESP-CONC-01` a `CIR-FLOT-01` y también a `CIR-FLOT-02`. Al cubicar ambos circuitos, el mismo material se contaría dos veces.
 
 **Recomendación.** Impedir que un espesador se certifique más de una vez por día de producción, mediante una restricción única en la base de datos. En los datos iniciales, dar a `CIR-FLOT-02` su propio espesador. Repartir un espesador entre circuitos queda fuera, porque ningún requisito define cómo hacerlo.
+
+**Estado.** Datos corregidos en el incremento 2: cada espesador, también de relaves, pertenece a un único circuito (`ESP-CONC-02` y `ESP-REL-02`). La restricción única queda para el incremento 3.
 
 ### B-03 — Significado de `GG` en `CUB-ESP-YYYYMMDD-GG`
 
@@ -65,6 +67,8 @@ El análisis original (`docs/context/`) describe un alcance mayor. Donde difiere
 
 Es un archivo compartido, por lo que requiere un PR aparte con etiqueta `shared`.
 
+**Estado.** Aplicado en el incremento 2; la columna «Lecturas actuales» describe la situación anterior.
+
 ### B-06 — Identificadores entre datos maestros y `operations`
 
 **Problema.** `master-data` identifica circuitos y espesadores por UUID. El adaptador simulado de `operations` usa códigos (`CIR-FLOT-01`), así que consultarlo con el UUID no devuelve lecturas.
@@ -90,6 +94,7 @@ Metal (kg) = TMS · ley / 1000    (ley en g/t, según RN-05)
 - La TMS se redondea a 4 decimales al persistir. ΔI se calcula con esos valores persistidos, para que coincida con lo que muestran los certificados.
 - **El metal fino y ΔI no se persisten; se derivan** de la masa y la ley guardadas. Así no pueden quedar desactualizados al editar un certificado. El metal se expresa en t o kg según RN-05.
 - ΔI exige el certificado del día inmediatamente anterior. Si falta, como en la primera cubicación, se muestra «no disponible», nunca cero.
+- Si falta la ley de un metal en un espesador con masa, solo la ΔI de ese metal queda no disponible (I-05).
 - ΔI se calcula por espesador. Si un equipo aparece en un solo corte, ΔI queda no disponible y se identifica el equipo. RF-026 deberá definir cómo tratar una incorporación o baja.
 - El cierre mensual reutiliza los certificados diarios: último día del mes menos último día del mes anterior. No existe un certificado mensual aparte.
 
@@ -100,9 +105,10 @@ Metal (kg) = TMS · ley / 1000    (ley en g/t, según RN-05)
 | Nivel de cama | `0 ≤ h ≤ maxBedHeightM`, sin superar además `cono + cilindro` |
 | Sólidos | Entre 0 y 100 % |
 | Densidad | Mayor que 1.0 g/cm³ cuando `h > 0` |
-| Ley | No negativa y dentro del rango del elemento en RF-004 |
+| Ley | No negativa y dentro del rango del elemento en RF-004; las leyes en % suman como máximo 100 (I-07) |
+| Estado del equipo | Se omiten los `INACTIVO`; los `EN_MANTENIMIENTO` se miden (I-06) |
 | Cobertura | Todos los espesadores aplicables del circuito, sin equipos ajenos |
-| Metales | Al menos un `METAL_VALIOSO` cuando `TMS > 0` |
+| Metales | Al menos una ley cuando la cama tiene sólidos; el caso de uso debe entregar solo elementos `METAL_VALIOSO` |
 | Período | Día de producción ya finalizado según la hora de corte y la zona de planta |
 
 La regla de metales es un mínimo: los metales exigidos por circuito se comprobarán en RF-026 y RF-027. Tampoco se exige aquí que los turnos estén cerrados, porque RF-026 ya lo controla; la pantalla solo lo advierte.
@@ -206,20 +212,19 @@ La subnavegación vive en `balance/layout.tsx`; no se toca `navigation.ts`.
 
 ## 6. Entrega por incrementos
 
-| # | Incremento | Depende de |
-|---|---|---|
-| 1 | Dominio, pruebas unitarias y límites de tamaño en ESLint | Autorización para programar |
-| 2 | Cambios compartidos (PR `shared`): datos de B-02 y B-05, y regla que impida al dominio importar otras capas de su módulo | Revisión del guardián |
-| 3 | Esquema, repositorio e integración | 1 |
-| 4 | Casos de uso y composición | 3, B-06 |
-| 5 | Interfaz y E2E | 2, 4 |
+| # | Incremento | Depende de | Estado al 2026-12-27 |
+|---|---|---|---|
+| 1 | Dominio, pruebas unitarias y límites de tamaño en ESLint | Autorización para programar | Hecho (`66597fc`) |
+| 2 | Cambios compartidos (PR `shared`): datos de B-02 y B-05, y regla que impida al dominio importar otras capas de su módulo | Revisión del guardián | Hecho (`3c0e228`), sin PR |
+| 3 | Esquema, repositorio e integración | 1 | Pendiente de autorización |
+| 4 | Casos de uso y composición | 3, B-06 | Pendiente |
+| 5 | Interfaz y E2E | 2, 4 | Pendiente |
 
 Cada incremento termina con `typecheck`, `lint`, `check:architecture` y las pruebas correspondientes, y espera revisión antes del siguiente.
 
 **Condiciones previas**
 
-- Actualizar el entorno local con `npm ci` y `npm run db:generate`: falta `decimal.js` y el cliente de Prisma está desactualizado.
-- Registrar en `docs/PROJECT_STATUS.md` la autorización de RF-025; hoy prohíbe iniciar S3.
+- Antes del incremento 3: poner al día las bases locales. La de pruebas se creó antes de los esquemas actuales, y en la de desarrollo re-sembrar no retira las asignaciones antiguas.
 - Dirigir los PR a `main` o ampliar la CI: el *workflow* no se ejecuta en PR hacia `develop`.
 
 ## 7. Riesgos
@@ -227,5 +232,5 @@ Cada incremento termina con `typecheck`, `lint`, `check:architecture` y las prue
 | Riesgo | Mitigación |
 |---|---|
 | El nivel de cama pesa mucho en el resultado: dentro del cono, el volumen crece con el cubo de `h`, y un error de 1 % en `h` supone cerca de 3 % en TMS | Mostrar la vista previa y ΔI antes de certificar |
-| El modelo supone cama horizontal y densidad uniforme | Es el método único aprobado en la v1.1; validarlo con datos de planta |
+| El modelo supone cama horizontal y densidad uniforme | Es el método único aprobado en la v1.1; limitación académica declarada (D2-5) |
 | `operations` sigue siendo simulado | Captura manual completa; la precarga es solo una ayuda |
