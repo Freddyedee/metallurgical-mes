@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | APROBADA por el responsable humano (2026-12-26). Cada incremento requiere autorización; los incrementos 1 a 3 están implementados (2026-12-27) |
+| Estado | APROBADA por el responsable humano (2026-12-26). Cada incremento requiere autorización; los incrementos 1 a 4 están implementados (2026-12-27) |
 | Fecha | 2026-12-26 |
 | Subsistema | S3 — Balance y Reconciliación Metalúrgica |
 | Fuente vigente | RF-025 en `docs/Sprint-0/02_Especificacion_Software_MES_V1.md` (v1.1) y `D-09` |
@@ -384,11 +384,11 @@ Salvo indicación contraria, se usa el espesador de la sección 5.
 | B-04 | ¿Qué ley se sugiere? | La lectura de cierre; si falta, los lotes ponderados |
 | B-05 | ¿Se corrigen las lecturas del escenario de referencia? | Sí, conservando las masas |
 
-El detalle está en la propuesta técnica. B-06 trata de la integración con S2 y sigue **pendiente**: condiciona el incremento 4.
+El detalle está en la propuesta técnica. B-06 trata de la integración con S2 y se resolvió el 2026-12-27: se pide por código de circuito. Falta el `contract-request` a S2.
 
 La regla de un circuito por espesador se cumple hoy en los datos iniciales de una base vacía; el catálogo de RF-005 todavía permite compartirlo. La garantía contra el doble conteo será la restricción única por espesador y día (incremento 3).
 
-### Interpretaciones validadas (I-01 a I-04: 2026-12-26; I-05 a I-08: 2026-12-27)
+### Interpretaciones validadas (I-01 a I-04: 2026-12-26; I-05 a I-13: 2026-12-27)
 
 | ID | Interpretación | Motivo |
 |---|---|---|
@@ -402,6 +402,9 @@ La regla de un circuito por espesador se cumple hoy en los datos iniciales de un
 | I-08 | Las lecturas admiten hasta 4 decimales y las leyes hasta 6 | Es la precisión que se conserva; recalcular desde lo guardado debe dar lo mismo (RN-15) |
 | I-09 | No hay certificado mensual: el cierre mensual usa los certificados diarios del último día de cada mes | Evita duplicar datos |
 | I-10 | La edición corrige lecturas y leyes; no cambia de espesadores ni quita metales | La aplicación no tiene permiso de borrado |
+| I-11 | No se certifica ni se edita si está certificado el balance del día o el del siguiente | El siguiente usa este certificado como apertura |
+| I-12 | Solo admiten ley los metales valiosos activos en `%` o `g/t`. Al editar se conserva la unidad guardada | El cálculo de metal fino solo define esas unidades |
+| I-13 | No se cubica un circuito `INACTIVO` | Coherente con I-06 |
 
 ### Defectos encontrados en las fuentes
 
@@ -419,20 +422,20 @@ No se han modificado los documentos originales.
 | Origen | Requisitos | Criterios | Código | Prueba |
 |---|---|---|---|---|
 | PR-012, SUP-04 | RF-025.01 | CA-01 | `holdup-certificate.ts` | `holdup-certificate.test.ts` |
-| PR-012, SUP-04 | RF-025.02 | CA-02 | Parcial: restricción única y repositorio; falta el caso de uso | `holdup-certificate-repository.integration.test.ts` |
-| v1.1, SUP-01 | RF-025.03, .04 | CA-03 | Pendiente | Pendiente |
+| PR-012, SUP-04 | RF-025.02 | CA-02 | `certify-holdup.ts`, restricción única | `certify-holdup.test.ts`, `holdup-certificate-repository.integration.test.ts` |
+| v1.1, SUP-01 | RF-025.03, .04 | CA-03 | `prepare-holdup.ts`; la captura en pantalla queda para el incremento 5 | `update-and-query.test.ts` |
 | RN-03 | RF-025.05 | CA-04 | `reading-validation.ts`, `holdup-certificate.ts` | `reading-validation.test.ts`, `holdup-certificate.test.ts` |
 | SUP-04, RN-24 | RF-025.06, .07, RQ-01 | CA-05 | `bed-volume.ts`, `dry-mass.ts` | `calculations.test.ts`, `demo-scenario.test.ts` |
-| v1.1 | RF-025.08, .09 | CA-06 | Pendiente | Pendiente |
+| v1.1 | RF-025.08, .09 | CA-06 | `prepare-holdup.ts`, `holdup-calculation.ts` | `update-and-query.test.ts` |
 | RN-05 | RF-025.10 | CA-07 | `fine-metal.ts` | `calculations.test.ts` |
 | RN-15, PR-012 | RF-025.11 | CA-08 | `inventory-variation.ts` | `inventory-variation.test.ts`, `demo-scenario.test.ts` |
 | DA-005 | RQ-04 | — | Todo `domain/holdup/`, `scripts/check-architecture.ts` | `check-architecture.test.ts` (R1_DOMAIN_INTERNAL) |
-| RN-09, RN-17, D-09 | RF-025.12, .14, .15 | CA-09, CA-11 | Pendiente | Pendiente |
+| RN-09, RN-17, D-09 | RF-025.12, .14, .15 | CA-09, CA-11 | `certify-holdup.ts`, `update-holdup.ts` | `certify-holdup.test.ts`, `update-and-query.test.ts`, `holdup-use-cases.integration.test.ts` |
 | RN-15 | RF-025.13 | CA-10 | `holdup-certificate.ts`, migración `holdup_certificates`, repositorio | `holdup-certificate.test.ts`, `holdup-certificate-repository.integration.test.ts` |
-| NEC-07, RF-002, RF-007 | RF-025.16, .17, RQ-02, RQ-03 | CA-12, CA-13 | Pendiente | Pendiente |
+| NEC-07, RF-002, RF-007 | RF-025.16, .17, RQ-02, RQ-03 | CA-12, CA-13 | Casos de uso de `holdup/` | `certify-holdup.test.ts`, `update-and-query.test.ts`, `holdup-use-cases.integration.test.ts` |
 | PR-012 (sin doble conteo) | RF-025.18 | CA-14 | Restricción única en base de datos, `prisma/seed.ts` | `holdup-certificate-repository.integration.test.ts`, `e2e-db-reset.integration.test.ts` |
 
-El código está en `src/modules/balance/domain/holdup/` y las pruebas en `tests/unit/balance/domain/holdup/`. Corresponden al incremento 1, implementado y verificado localmente, y aprobado por el responsable humano el 2026-12-27 junto con I-05 a I-07. El incremento 2 (datos de referencia y regla de dominio) se implementó y verificó localmente el 2026-12-27. El incremento 3 (tablas, migración y repositorio) se implementó y verificó localmente el 2026-12-27. Casos de uso e interfaz siguen pendientes.
+El código está en `src/modules/balance/domain/holdup/` y las pruebas en `tests/unit/balance/domain/holdup/`. Corresponden al incremento 1, implementado y verificado localmente, y aprobado por el responsable humano el 2026-12-27 junto con I-05 a I-07. El incremento 2 (datos de referencia y regla de dominio) se implementó y verificó localmente el 2026-12-27. El incremento 3 (tablas, migración y repositorio) se implementó y verificó localmente el 2026-12-27. El incremento 4 (casos de uso) se implementó y verificó localmente el 2026-12-27. La interfaz sigue pendiente.
 
 ### Reglas para los agentes que implementen
 
@@ -445,6 +448,6 @@ El código está en `src/modules/balance/domain/holdup/` y las pruebas en `tests
 ### Condición para aprobar la especificación
 
 - [x] B-01 a B-05 decididas.
-- [x] I-01 a I-10 validadas.
+- [x] I-01 a I-13 validadas.
 - [x] Ejemplo resuelto revisado por el responsable humano.
-- [x] Autorización de RF-025 registrada en `docs/PROJECT_STATUS.md` (incrementos 1 a 3).
+- [x] Autorización de RF-025 registrada en `docs/PROJECT_STATUS.md` (incrementos 1 a 4).
