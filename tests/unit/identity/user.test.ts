@@ -2,7 +2,7 @@
  * Pruebas unitarias del dominio User y Role.
  *
  * Trazabilidad: RF-001 / CU-001 — contrato de dominio aprobado v1.1 (E1).
- * Plan: docs/IDENTITY_IMPLEMENTATION_PLAN.md §7 (E1), §11 (T-ID-01, 02, 06, 07, 09).
+ * Plan: docs/increments/identity/IDENTITY_IMPLEMENTATION_PLAN.md §7 (E1), §11 (T-ID-01, 02, 06, 07, 09).
  *
  * Fuera de alcance de estas pruebas: unicidad global (I-01), autorización,
  * persistencia, sesiones y auditoría. Corresponden a etapas posteriores.

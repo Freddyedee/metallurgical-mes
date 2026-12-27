@@ -1,6 +1,6 @@
 # Glosario Técnico y de Dominio (MES v1.1)
 
-> **Regla D-04:** Los identificadores de código y base de datos se escriben en **inglés**. Los **literales de estado de negocio** y enumeraciones funcionales se conservan en **español**, exactamente tal como aparecen en `docs/Sprint-0/02_Especificacion_Software_MES_V1.md` (única fuente de verdad vinculante).
+> **Regla D-04:** Los identificadores de código y base de datos se escriben en **inglés**. Los **literales de estado de negocio** y enumeraciones funcionales se conservan en **español**, exactamente tal como aparecen en `docs/requirements/02_Especificacion_Software_MES_V1.md` (única fuente de verdad vinculante).
 
 ---
 

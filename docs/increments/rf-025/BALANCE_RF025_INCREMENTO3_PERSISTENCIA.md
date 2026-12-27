@@ -4,7 +4,7 @@
 - **Fecha:** 2026-12-27
 - **Especificación:** `docs/requirements/RF-025_ESPECIFICACION.md`
 - **Propuesta base:** `BALANCE_RF025_TECHNICAL_PROPOSAL.md`, sección 4 «Persistencia». Este documento la detalla.
-- **Convenciones:** `docs/conventions.md` (tipos decimales, P2, P3, §4 y §5), `docs/working-agreement.md` §3.
+- **Convenciones:** `docs/guides/conventions.md` (tipos decimales, P2, P3, §4 y §5), `docs/guides/working-agreement.md` §3.
 
 ## 1. Alcance
 

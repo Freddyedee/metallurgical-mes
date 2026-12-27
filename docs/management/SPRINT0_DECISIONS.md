@@ -1,8 +1,8 @@
 # Registro de Decisiones de Sprint 0 y Línea Base (D-01 a D-09)
 
-Este documento registra las decisiones operativas y técnicas confirmadas para Sprint 0 (habilitación de desarrollo paralelo sobre S1–S4), complementando las decisiones arquitectónicas estructurales `DA-001`–`DA-009` vigentes en [`docs/architecture/DECISIONS.md`](architecture/DECISIONS.md).
+Este documento registra las decisiones operativas y técnicas confirmadas para Sprint 0 (habilitación de desarrollo paralelo sobre S1–S4), complementando las decisiones arquitectónicas estructurales `DA-001`–`DA-009` vigentes en [`docs/architecture/DECISIONS.md`](../architecture/DECISIONS.md).
 
-> **Fuente:** `docs/Sprint-0/Sprint-0_ PLAN ANALÍTICO Y TÉCNICO_v2.md` (§2.3).
+> **Fuente:** `docs/management/SPRINT0_PLAN.md` (§2.3).
 > **Rama de formalización:** `chore/sprint-0-parallel-foundation` (WP-0.0).
 
 ---
@@ -30,7 +30,7 @@ Este documento registra las decisiones operativas y técnicas confirmadas para S
 - **Decisión:** Utilizar `decimal.js` (versión exacta fijada en `package.json`) encapsulado en `src/shared/decimal/decimal.ts` mediante un contexto aislado (`Decimal.clone({ precision: 40, rounding: Decimal.ROUND_HALF_UP })`).
 - **Reglas asociadas:**
   - Prohibido usar `Number()` o `parseFloat()` sobre cantidades físicas, leyes, porcentajes, desviaciones estándar o importes monetarios.
-  - El redondeo se aplica únicamente al persistir o mostrar según la escala lógica del campo (`docs/conventions.md`).
+  - El redondeo se aplica únicamente al persistir o mostrar según la escala lógica del campo (`docs/guides/conventions.md`).
   - Toda cantidad que cruza fronteras entre módulos o Server Actions viaja como `DecimalString`.
 
 ### D-02 — Validación de entrada con Zod
@@ -50,8 +50,8 @@ Este documento registra las decisiones operativas y técnicas confirmadas para S
 
 - **Decisión:**
   - Identificadores técnicos (archivos, carpetas, tipos, interfaces, funciones, campos, modelos Prisma, tablas y columnas SQL) en **inglés**.
-  - **Literales de estado y enumeraciones de negocio** en **español**, exactamente como figuran en `docs/Sprint-0/02_Especificacion_Software_MES_V1.md` (`PENDIENTE_LAB`, `CERTIFICADO`, `APILADO`, `RECHAZADO`, `FLOTACION`, `LIXIVIACION`, `LIBERADO_PARA_VENTA`, etc.).
-- **Referencia:** Mapeo oficial en [`docs/glossary.md`](glossary.md).
+  - **Literales de estado y enumeraciones de negocio** en **español**, exactamente como figuran en `docs/requirements/02_Especificacion_Software_MES_V1.md` (`PENDIENTE_LAB`, `CERTIFICADO`, `APILADO`, `RECHAZADO`, `FLOTACION`, `LIXIVIACION`, `LIBERADO_PARA_VENTA`, etc.).
+- **Referencia:** Mapeo oficial en [`docs/guides/glossary.md`](../guides/glossary.md).
 
 ### D-05 — Propiedad de `ConcentrateLot` y saldo de almacén
 

@@ -6,7 +6,7 @@
  */
 import { dec, toDecimalString, type DecimalString } from "@/shared/decimal/decimal";
 
-/** Escala de `MASS_T` (`docs/conventions.md` §2). */
+/** Escala de `MASS_T` (`docs/guides/conventions.md` §2). */
 const MASS_SCALE = 4;
 
 export interface DryMassInput {

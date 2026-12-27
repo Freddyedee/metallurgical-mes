@@ -4,8 +4,8 @@
 - **Fecha:** 2026-12-26
 - **Módulo:** `balance` (S3)
 - **Especificación:** `docs/requirements/RF-025_ESPECIFICACION.md` define el requisito; este documento define el diseño.
-- **Requisito:** RF-025 de `docs/Sprint-0/02_Especificacion_Software_MES_V1.md` (línea base v1.1), con las simplificaciones de `D-09` en `docs/decisions.md`.
-- **Decisiones aplicables:** DA-001 a DA-009, D-01 a D-09 y reglas P1 a P5 de `docs/conventions.md`.
+- **Requisito:** RF-025 de `docs/requirements/02_Especificacion_Software_MES_V1.md` (línea base v1.1), con las simplificaciones de `D-09` en `docs/management/SPRINT0_DECISIONS.md`.
+- **Decisiones aplicables:** DA-001 a DA-009, D-01 a D-09 y reglas P1 a P5 de `docs/guides/conventions.md`.
 
 ## 1. Objetivo y alcance
 
@@ -174,7 +174,7 @@ Tablas nuevas en `prisma/schema/balance.prisma`:
 - Referencias a otros módulos por ID escalar, sin claves foráneas (P2).
 - `mes_app` no tiene permiso `DELETE`. La edición actualiza las mediciones y leyes existentes; un metal registrado puede corregirse, pero no quitarse.
 - `revision` evita que dos ediciones simultáneas se sobrescriban; la segunda recibe un conflicto.
-- La migración oficial la genera el guardián, según `docs/working-agreement.md`.
+- La migración oficial la genera el guardián, según `docs/guides/working-agreement.md`.
 
 ### Seguridad y auditoría
 

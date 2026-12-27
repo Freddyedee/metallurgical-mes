@@ -3,8 +3,8 @@
 > **Rama:** `chore/sprint-0-parallel-foundation`
 > **Alcance:** Auditoría estática previa a WP-0.1–WP-0.5 (paquete WP-0.0).
 > **Fuentes:**
-> - `docs/Sprint-0/Sprint-0_ PLAN ANALÍTICO Y TÉCNICO_v2.md` (§4)
-> - `docs/Sprint-0/02_Especificacion_Software_MES_V1.md`
+> - `docs/management/SPRINT0_PLAN.md` (§4)
+> - `docs/requirements/02_Especificacion_Software_MES_V1.md`
 > - Estado real del repositorio tras el cierre formal de M 0.1 (`f0120d7`).
 
 ---
@@ -75,7 +75,7 @@
     `'audit.audit_log es estrictamente append-only: operación % prohibida'`.
   - No utiliza `TG_TABLE_SCHEMA` ni `TG_TABLE_NAME`, por lo que **no es genérica**.
   - Además, `tests/e2e/helpers/e2e-db.ts` ejecuta explícitamente `ALTER TABLE audit.audit_log DISABLE TRIGGER audit_log_immutable_trigger` y `ENABLE TRIGGER audit_log_immutable_trigger`.
-- **Impacto:** Preservar `audit.prevent_audit_log_mutation()` y `audit_log_immutable_trigger` intactos; definir una función genérica nueva para las tablas inmutables de Sprint 0 y módulos posteriores (ver `docs/conventions.md`).
+- **Impacto:** Preservar `audit.prevent_audit_log_mutation()` y `audit_log_immutable_trigger` intactos; definir una función genérica nueva para las tablas inmutables de Sprint 0 y módulos posteriores (ver `docs/guides/conventions.md`).
 
 ### V6 — Catálogo real de roles (`role.ts`) y permisos (`permissions.ts`)
 

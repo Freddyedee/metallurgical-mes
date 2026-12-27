@@ -10,7 +10,7 @@ Este documento consolida las convenciones heredadas de M 0.1 y las reglas arquit
   - Archivos y carpetas en `kebab-case` (en inglés).
   - Clases, interfaces, tipos y componentes en `PascalCase`.
   - Constantes exportadas en `UPPER_SNAKE_CASE`.
-  - Literales de estado de negocio en español según [`docs/glossary.md`](glossary.md) (`D-04`).
+  - Literales de estado de negocio en español según [`docs/guides/glossary.md`](glossary.md) (`D-04`).
 - **Imports y exports:**
   - **Sin *barrel exports* (`index.ts`)**: importar siempre desde el archivo concreto.
   - Usar el alias `@/*` (mapeado a `./src/*`) para imports entre carpetas o capas distantes.

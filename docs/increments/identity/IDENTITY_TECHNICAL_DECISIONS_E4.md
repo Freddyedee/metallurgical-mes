@@ -5,7 +5,7 @@
 | Etapa / Issue | E4 — Decisiones técnicas y transaccionales (`Issue #15`) |
 | Versión | 1.0 (aprobada formalmente por el responsable humano; `Gate G4` cerrada) |
 | Fecha | 2026-12-18 |
-| Ruta canónica | `docs/architecture/IDENTITY_TECHNICAL_DECISIONS_E4.md` |
+| Ruta canónica | `docs/increments/identity/IDENTITY_TECHNICAL_DECISIONS_E4.md` |
 | Trazabilidad | `RF-001 / CU-001`, `RF-002 / CU-002`, cortes mínimos `RF-006 / CU-006` y `RF-007`; `DA-001` a `DA-008` (`DA-009` pendiente); cierre formal de `P-07`, `P-08`, `P-10` y `Gate G4` (`D1`–`D4`, `C-E4-01`..`C-E4-05`) |
 
 > **Alcance de este documento:** consolida las decisiones técnicas `D1`–`D4` y las correcciones `C-E4-01` a `C-E4-05` aprobadas formalmente por el responsable humano al cierre de `Gate G4` (2026-12-18). No autoriza ni incluye migraciones, DDL ni adaptadores productivos antes de la aprobación de la propuesta técnica de `E5`.

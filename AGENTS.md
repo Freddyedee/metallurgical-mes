@@ -80,7 +80,7 @@ Antes de trabajar:
 
 Plan del módulo de Identidad y Control de Acceso:
 
-`docs/IDENTITY_IMPLEMENTATION_PLAN.md`
+`docs/increments/identity/IDENTITY_IMPLEMENTATION_PLAN.md`
 
 Los planes específicos contienen el alcance, las etapas autorizables, las restricciones, los criterios de aceptación y las pruebas correspondientes.
 
@@ -155,8 +155,8 @@ El repositorio conserva las siguientes fuentes documentales:
 - `docs/context/PROJECT_ANALYSIS.md`: análisis integral del proyecto, investigación del dominio, actores, procesos, necesidades, requisitos funcionales, reglas de negocio y casos de uso.
 - `docs/context/TECHNICAL_ESSAY.pdf`: fundamentación metodológica, arquitectónica y de calidad.
 - `docs/architecture/DECISIONS.md`: registro de decisiones arquitectónicas vigentes.
-- `docs/PROJECT_STATUS.md`: estado actual del desarrollo y alcance autorizado.
-- Los planes de implementación específicos de cada módulo, ubicados en `docs/`.
+- `docs/management/PROJECT_STATUS.md`: estado actual del desarrollo y alcance autorizado.
+- Los planes de implementación específicos de cada módulo, ubicados en `docs/increments/`.
 
 ### Política de recuperación de contexto
 

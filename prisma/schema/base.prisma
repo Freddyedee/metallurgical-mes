@@ -6,7 +6,7 @@
 // Los modelos y enumeraciones viven en el archivo `.prisma` de su esquema lógico
 // (regla R2 de `scripts/check-architecture.ts`).
 //
-// Convención obligatoria de tipos lógicos decimales (`docs/conventions.md` §2):
+// Convención obligatoria de tipos lógicos decimales (`docs/guides/conventions.md` §2):
 //   - MASS_T    -> Decimal @db.Decimal(16, 4)  | TMH, TMS, toneladas de metal fino
 //   - WEIGH_T   -> Decimal @db.Decimal(12, 2)  | Peso bruto y tara en báscula (RF-009)
 //   - GRADE     -> Decimal @db.Decimal(14, 6)  | Leyes en unidad base (%, g/t, ppm)
