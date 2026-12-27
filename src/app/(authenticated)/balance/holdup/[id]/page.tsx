@@ -5,8 +5,10 @@ import { getHoldupComposition } from "@/infrastructure/composition/balance-holdu
 import { sum } from "@/shared/decimal/decimal";
 
 import { CertificateView } from "../_components/certificate-view";
+import { PageIntro } from "../_components/page-intro";
 import { ResultsPanel } from "../_components/results-panel";
 import { loadForPage, requireSessionId } from "../_lib/load-page";
+import { STATUS_LABEL, formatDate } from "../_lib/messages";
 import { toResultView } from "../_lib/result-view";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +28,12 @@ export default async function HoldupDetailPage({ params }: { readonly params: Pr
     <div className="space-y-6">
       <div>
         <Link href="/balance/holdup" className="text-sm underline">Volver a la lista</Link>
-        <h2 className="mt-2 text-2xl font-semibold text-slate-900">{certificate.code}</h2>
-        <p className="text-sm text-slate-600">
-          {certificate.circuitCode} · día {certificate.productionDate} · revisión {certificate.revision} ·{" "}
-          {certificate.status}
-        </p>
+        <div className="mt-2">
+          <PageIntro title={certificate.code}>
+            {certificate.circuitCode} · día {formatDate(certificate.productionDate)} · revisión{" "}
+            {certificate.revision} · {STATUS_LABEL}
+          </PageIntro>
+        </div>
       </div>
       {isSealed ? (
         <Alert variant="warning">El balance está certificado: este certificado ya no se puede corregir.</Alert>

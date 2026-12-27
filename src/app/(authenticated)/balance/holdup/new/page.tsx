@@ -6,7 +6,10 @@ import { getHoldupComposition } from "@/infrastructure/composition/balance-holdu
 
 import { CircuitDayPicker } from "../_components/circuit-day-picker";
 import { HoldupForm } from "../_components/holdup-form";
+import { PageIntro } from "../_components/page-intro";
+import { StepBar } from "../_components/step-bar";
 import { loadForPage, requireSessionId } from "../_lib/load-page";
+import { NEW_STEPS } from "../_lib/messages";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +36,10 @@ export default async function NewHoldupPage({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-semibold text-slate-900">Nueva cubicación</h2>
+      <PageIntro title="Nueva cubicación">
+        Registre lo que quedó en los espesadores al cierre de un día. Elija circuito y día, y pulse «Preparar».
+      </PageIntro>
+      {prepared?.ok && !prepared.data.existingCertificateId ? null : <StepBar steps={NEW_STEPS} current={0} />}
       <CircuitDayPicker
         circuits={options.data.circuits}
         circuitId={circuit}
@@ -52,10 +58,15 @@ export default async function NewHoldupPage({
       ) : (
         <>
           {prepared.data.isSealed ? (
-            <Alert variant="warning">El balance ya está certificado: no se puede emitir este certificado.</Alert>
+            <Alert variant="warning">
+              Bloquea: el balance de este día ya está certificado y no admite certificados nuevos.
+            </Alert>
           ) : null}
           {!prepared.data.allShiftsClosed ? (
-            <Alert variant="warning">Hay turnos sin cerrar en este día.</Alert>
+            <Alert variant="warning">
+              Aviso, no bloquea: hay turnos sin cerrar en este día. Puede continuar; confirme que las lecturas
+              son las del cierre.
+            </Alert>
           ) : null}
           <HoldupForm key={`${circuit}-${date}`} prepared={prepared.data} />
         </>

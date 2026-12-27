@@ -5,8 +5,10 @@ import { Alert } from "@/components/ui/alert";
 import { getHoldupComposition } from "@/infrastructure/composition/balance-holdup";
 import { shiftProductionDate } from "@/modules/balance/domain/holdup/production-day";
 
+import { ActionHelp } from "./_components/action-help";
 import { HoldupFilters } from "./_components/holdup-filters";
 import { HoldupTable } from "./_components/holdup-table";
+import { PageIntro } from "./_components/page-intro";
 import { loadForPage, requireSessionId } from "./_lib/load-page";
 
 export const dynamic = "force-dynamic";
@@ -35,19 +37,27 @@ export default async function HoldupListPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-2xl font-semibold text-slate-900">Cubicación de inventario en tránsito</h2>
-        {canCertify ? (
+      <PageIntro title="Cubicación de inventario en tránsito">
+        Aquí se certifica cuánto concentrado quedó en los espesadores al cierre de cada día. Pulse el código de un
+        certificado para ver su detalle.
+      </PageIntro>
+      {canCertify ? (
+        <ActionHelp id="new-help" help="Registrar las lecturas de un día que todavía no tiene certificado.">
           <Link
             href="/balance/holdup/new"
+            aria-describedby="new-help"
             className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
           >
-            Nueva cubicación
+            + Nueva cubicación
           </Link>
-        ) : null}
-      </div>
+        </ActionHelp>
+      ) : (
+        <p className="text-sm text-slate-600">
+          Su rol es de consulta: solo el Ingeniero Metalurgista registra cubicaciones.
+        </p>
+      )}
       <HoldupFilters circuits={options.data.circuits} circuitId={query.circuit ?? ""} from={from} to={to} />
-      {items.ok ? <HoldupTable items={items.data} /> : <Alert variant="error">{items.message}</Alert>}
+      {items.ok ? <HoldupTable items={items.data} from={from} to={to} /> : <Alert variant="error">{items.message}</Alert>}
     </div>
   );
 }

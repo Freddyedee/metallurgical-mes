@@ -4,14 +4,16 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 
 import type { ActionResult } from "@/app/_shared/action-result";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { PreparedHoldup } from "@/modules/balance/application/dto/holdup/holdup-dto";
 
 import { certifyHoldupAction } from "../_actions/certify-holdup";
 import { previewHoldupAction } from "../_actions/preview-holdup";
+import { NEW_STEPS, formatDate } from "../_lib/messages";
 import type { ResultView } from "../_lib/result-view";
+import { HoldupActions } from "./holdup-actions";
 import { ResultsPanel } from "./results-panel";
+import { StepBar } from "./step-bar";
 import { VesselFields } from "./vessel-fields";
 
 /** Calcular y luego certificar: cualquier cambio invalida el cálculo mostrado. */
@@ -43,6 +45,7 @@ export function HoldupForm({ prepared }: { readonly prepared: PreparedHoldup }) 
 
   return (
     <div className="space-y-4">
+      <StepBar steps={NEW_STEPS} current={preview ? 3 : 1} />
       <form ref={formRef} onSubmit={calculate} onChange={() => setOutcome(null)} noValidate className="space-y-4">
         <input type="hidden" name="circuitId" value={prepared.circuitId} />
         <input type="hidden" name="productionDate" value={prepared.productionDate} />
@@ -58,31 +61,21 @@ export function HoldupForm({ prepared }: { readonly prepared: PreparedHoldup }) 
             {errors["circuito.vessels"] ? ` ${errors["circuito.vessels"]}` : ""}
           </Alert>
         ) : null}
-        <p id="holdup-help" className="text-sm text-slate-600" aria-live="polite">
-          {prepared.isSealed
-            ? "No se puede certificar: el balance ya está certificado."
-            : preview
-              ? "Cálculo listo. Revise el resultado y pulse Certificar."
-              : "Para certificar, registre al menos una ley (las demás pueden quedar vacías) y pulse Calcular."}
+        <p className="text-sm text-slate-600">
+          Registre al menos una ley por espesador; las demás pueden quedar vacías.
         </p>
-        <div className="flex gap-3">
-          <Button type="submit" variant="secondary" disabled={isPending}>
-            {isPending ? "Procesando..." : "Calcular"}
-          </Button>
-          <Button
-            onClick={() => setConfirming(true)}
-            disabled={isPending || !preview || prepared.isSealed}
-            aria-describedby="holdup-help"
-          >
-            Certificar
-          </Button>
-        </div>
+        <HoldupActions
+          isPending={isPending}
+          hasPreview={preview !== undefined}
+          isSealed={prepared.isSealed}
+          onCertify={() => setConfirming(true)}
+        />
       </form>
       {preview ? <ResultsPanel result={preview} title="Resultado calculado, aún sin guardar" /> : null}
       <ConfirmDialog
         open={confirming}
         title="Certificar cubicación"
-        description={`Se emitirá el certificado de ${prepared.circuitCode} del ${prepared.productionDate}.`}
+        description={`Se emitirá el certificado oficial de ${prepared.circuitCode} del ${formatDate(prepared.productionDate)}.`}
         confirmLabel="Certificar"
         variant="primary"
         pending={isPending}

@@ -2,6 +2,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { PreparedVessel, ValuableElement } from "@/modules/balance/application/dto/holdup/holdup-dto";
 
+import { readingHelp } from "../_lib/messages";
 import { formatDecimal } from "../_lib/number-format";
 import { GradeFields } from "./grade-fields";
 
@@ -21,6 +22,7 @@ export function VesselFields({
   readonly errors: Readonly<Record<string, string>>;
 }) {
   const general = errors[`${vessel.vesselCode}.grades`];
+  const help = readingHelp(vessel.geometry);
   return (
     <fieldset className="rounded-lg border border-slate-200 bg-white p-6 space-y-4">
       <legend className="px-1 text-sm font-semibold text-slate-900">
@@ -38,7 +40,7 @@ export function VesselFields({
           const error = errors[`${vessel.vesselCode}.${key}`];
           const initial = vessel.reading?.[key];
           return (
-            <FormField key={prefix} id={name} label={label} error={error}>
+            <FormField key={prefix} id={name} label={label} error={error} helperText={help[key]}>
               <Input
                 id={name}
                 name={name}

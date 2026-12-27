@@ -24,7 +24,7 @@ export function GradeFields({
         id={`grade.${key}`}
         label={`Ley ${label}`}
         error={error}
-        helperText={suggestion ? "Ley sugerida" : "Sin registrar"}
+        helperText={`${suggestion ? "Ley sugerida" : "Opcional"}. De ${formatDecimal(element.minGrade)} a ${formatDecimal(element.maxGrade)} ${element.unit}`}
       >
         <Input
           id={`grade.${key}`}

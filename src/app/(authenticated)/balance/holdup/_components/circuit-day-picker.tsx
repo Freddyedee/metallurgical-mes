@@ -33,6 +33,9 @@ export function CircuitDayPicker({
         <Input id="date" name="date" type="date" max={maxDate} defaultValue={date} required />
       </FormField>
       <Button type="submit" variant="secondary">Preparar</Button>
+      <p className="basis-full text-sm text-slate-600">
+        «Preparar» carga los espesadores y las lecturas disponibles. Solo se ofrecen días ya terminados.
+      </p>
     </form>
   );
 }

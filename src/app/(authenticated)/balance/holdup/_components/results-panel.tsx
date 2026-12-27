@@ -1,3 +1,4 @@
+import { GLOSSARY } from "../_lib/messages";
 import type { ResultView } from "../_lib/result-view";
 
 export function ResultsPanel({ result, title }: { readonly result: ResultView; readonly title: string }) {
@@ -39,6 +40,7 @@ export function ResultsPanel({ result, title }: { readonly result: ResultView; r
           ))}
         </div>
       </dl>
+      <p className="text-xs text-slate-500">{GLOSSARY}</p>
     </section>
   );
 }
