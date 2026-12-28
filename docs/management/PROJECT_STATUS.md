@@ -292,7 +292,7 @@ Dominio `User` y `Role` implementado y verificado bajo el contrato de dominio ap
 
 **RF-025, incremento 1 (autorizado por el responsable humano, 2026-12-26):** cálculo de dominio de la cubicación de inventario en tránsito, sus pruebas unitarias y los límites de tamaño de archivo en `balance`. Alcance en `docs/requirements/RF-025_ESPECIFICACION.md` y `docs/architecture/BALANCE_RF025_TECHNICAL_PROPOSAL.md`. Aprobado el 2026-12-27, con las interpretaciones I-05 a I-07 de la especificación. 
 
-**RF-025, incremento 2 (autorizado por el responsable humano, 2026-12-27):** datos de referencia compartidos (B-02, B-05) y regla `R1_DOMAIN_INTERNAL`, según `docs/increments/rf-025/BALANCE_RF025_INCREMENTO2_PROPUESTA.md`. Implementado y verificado localmente; pendiente de PR hacia `develop`. 
+**RF-025, incremento 2 (autorizado por el responsable humano, 2026-12-27):** datos de referencia compartidos (B-02, B-05) y regla `R1_DOMAIN_INTERNAL`, según `docs/increments/rf-025/BALANCE_RF025_INCREMENTO2_PROPUESTA.md`. Implementado y verificado localmente; pendiente de PR hacia `main`. 
 
 **RF-025, incremento 3 (autorizado por el responsable humano como guardián, 2026-12-27):** persistencia según `docs/increments/rf-025/BALANCE_RF025_INCREMENTO3_PERSISTENCIA.md`, con migración oficial y recreación de las bases locales. Implementado y verificado localmente. 
 
