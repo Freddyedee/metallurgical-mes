@@ -1,8 +1,8 @@
 # Registro de Decisiones Arquitectónicas (DECISIONS)
 
-Este documento consolida el registro vigente de decisiones arquitectónicas del proyecto `metallurgical-mes`, recuperado a partir del commit `752d1d7` (`docs/DA.md`) y alineado con `AGENTS.md`, `docs/PROJECT_STATUS.md` y `docs/IDENTITY_IMPLEMENTATION_PLAN.md`.
+Este documento consolida el registro vigente de decisiones arquitectónicas del proyecto `metallurgical-mes`, recuperado a partir del commit `752d1d7` (`docs/DA.md`) y alineado con `AGENTS.md`, `docs/management/PROJECT_STATUS.md` y `docs/increments/identity/IDENTITY_IMPLEMENTATION_PLAN.md`.
 
-> **Nota de trazabilidad (E0):** En el archivo histórico `752d1d7:docs/DA.md`, el encabezado detallado de `DA-006` indicaba *"Pendiente de aprobación formal"* mientras que la tabla resumen del mismo documento, `AGENTS.md`, `docs/PROJECT_STATUS.md` y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` la registraban como **Aprobada**. En esta consolidación se reconcilia el estado detallado de `DA-006` como **Aprobada** y se incorpora `DA-009` como **Pendiente de formalización**.
+> **Nota de trazabilidad (E0):** En el archivo histórico `752d1d7:docs/DA.md`, el encabezado detallado de `DA-006` indicaba *"Pendiente de aprobación formal"* mientras que la tabla resumen del mismo documento, `AGENTS.md`, `docs/management/PROJECT_STATUS.md` y `docs/increments/identity/IDENTITY_IMPLEMENTATION_PLAN.md` la registraban como **Aprobada**. En esta consolidación se reconcilia el estado detallado de `DA-006` como **Aprobada** y se incorpora `DA-009` como **Pendiente de formalización**.
 
 ---
 
@@ -78,7 +78,7 @@ Este documento consolida el registro vigente de decisiones arquitectónicas del 
 
 **Consecuencia:** el módulo comercial será responsable de los contratos de suministro. Recepción podrá consultar su vigencia y condiciones mediante contratos de comunicación, pero no modificarlos directamente.
 
-> **Enmienda formal (Sprint 0 — 2026-12-21):** Se enmienda la consecuencia anterior respecto a la propiedad de los contratos de suministro: **`RF-008` (`SupplyContract`, contratos de suministro de mineral)** queda asignado al módulo **`reception` (Subsistema S1, esquema `reception`)** en lugar de `commercial` (S4), para mantener consistencia con `docs/Sprint-0/02_Especificacion_Software_MES_V1.md`, el catálogo congelado de `src/modules/identity/domain/permissions.ts` (`reception.contracts.manage`, otorgado a `COMMERCIAL_OFFICER` / `ACT-08`) y el balance de carga entre S1 y S4.
+> **Enmienda formal (Sprint 0 — 2026-12-21):** Se enmienda la consecuencia anterior respecto a la propiedad de los contratos de suministro: **`RF-008` (`SupplyContract`, contratos de suministro de mineral)** queda asignado al módulo **`reception` (Subsistema S1, esquema `reception`)** en lugar de `commercial` (S4), para mantener consistencia con `docs/requirements/02_Especificacion_Software_MES_V1.md`, el catálogo congelado de `src/modules/identity/domain/permissions.ts` (`reception.contracts.manage`, otorgado a `COMMERCIAL_OFFICER` / `ACT-08`) y el balance de carga entre S1 y S4.
 
 ---
 
@@ -103,7 +103,7 @@ Este documento consolida el registro vigente de decisiones arquitectónicas del 
 
 ## DA-006 — Organización interna de los módulos
 
-**Estado:** Aprobada *(reconciliado desde `752d1d7:docs/DA.md`, donde la tabla resumen ya la registraba como Aprobada; confirmado en `AGENTS.md` §3 y `docs/IDENTITY_IMPLEMENTATION_PLAN.md` §3)*
+**Estado:** Aprobada *(reconciliado desde `752d1d7:docs/DA.md`, donde la tabla resumen ya la registraba como Aprobada; confirmado en `AGENTS.md` §3 y `docs/increments/identity/IDENTITY_IMPLEMENTATION_PLAN.md` §3)*
 
 **Decisión:** organizar internamente los módulos siguiendo una arquitectura hexagonal proporcional a su complejidad y criticidad.
 

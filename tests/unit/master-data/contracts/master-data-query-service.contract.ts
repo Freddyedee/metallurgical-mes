@@ -104,6 +104,9 @@ export function runMasterDataQueryServiceContractSuite(
       expect(isDecimalString(wh?.maxCapacityTms)).toBe(true);
 
       const circuits = await service.getActiveCircuits();
+      const allCircuits = await service.getCircuits();
+      expect(circuits.every((c) => c.status === "ACTIVO")).toBe(true);
+      expect(allCircuits.map((c) => c.id)).toEqual(expect.arrayContaining(circuits.map((c) => c.id)));
       const cir1 = circuits.find((c) => c.code === "CIR-FLOT-01");
       expect(cir1).toBeDefined();
       expect(cir1?.balanceModel).toBe("2_PRODUCTOS");

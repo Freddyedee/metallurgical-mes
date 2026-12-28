@@ -5,7 +5,7 @@
  * DA-005, DA-006, DA-007, DA-008; IDENTITY_ACCESS_DESIGN.md v0.3 §3;
  * IDENTITY_IMPLEMENTATION_PLAN.md §4.3; reglas I-04, I-05, I-12, I-15, I-17.
  * Sprint 0 v2, WP-0.3 y Anexo B (46 permisos nuevos, RF-003 a RF-039);
- * docs/sprint-0-verification.md V6 y acuerdo técnico 5.
+ * docs/management/sprint-0-verification.md V6 y acuerdo técnico 5.
  *
  * - Catálogo cerrado de permisos y matriz inmutable definidos en código.
  * - Protocolo posterior al congelamiento (WP-0.3): solo se añaden códigos;

@@ -273,3 +273,7 @@ jobs:
 
       - name: Run Playwright E2E suite
         run: npm run test:e2e
+
+      # RF-025 usa datos simulados, prohibidos en producción (D-07): corre sobre `next dev`.
+      - name: Run holdup E2E suite (development server)
+        run: npm run test:e2e:holdup

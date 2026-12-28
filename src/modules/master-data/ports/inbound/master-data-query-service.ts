@@ -162,5 +162,7 @@ export interface MasterDataQueryService {
   getActiveProcessVessels(): Promise<ReadonlyArray<ProcessVesselDto>>;
   getActiveWarehouses(): Promise<ReadonlyArray<ConcentrateWarehouseDto>>;
   getActiveCircuits(): Promise<ReadonlyArray<ProcessCircuitDto>>;
+  /** Todos los circuitos con su estado, para mostrar los no disponibles (RF-025, D5-3). */
+  getCircuits(): Promise<ReadonlyArray<ProcessCircuitDto>>;
   getCircuitTopology(circuitId: string): Promise<CircuitTopologyDto | null>;
 }

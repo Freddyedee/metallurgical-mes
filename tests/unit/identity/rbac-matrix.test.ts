@@ -4,7 +4,7 @@
  * Trazabilidad: RF-001 (ACT-09 sin permisos transaccionales), RF-002 (matriz de
  * 8 roles), RF-006 (parámetros segregados), RF-007 (auditoría segregada);
  * RN-32 (sin herencia jerárquica); DA-007, DA-008; Anexo B del plan Sprint 0 v2;
- * docs/sprint-0-verification.md V6 y acuerdo técnico 5.
+ * docs/management/sprint-0-verification.md V6 y acuerdo técnico 5.
  *
  * La tabla `ANNEX_B` transcribe fila por fila el Anexo B (más las filas de M 0.1)
  * y actúa como instantánea explícita: cualquier cambio en `ROLE_PERMISSIONS`

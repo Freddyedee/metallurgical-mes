@@ -129,7 +129,7 @@ El control de acceso se rige por **8 roles oficiales** (un único rol activo por
 
 ## 7. Arranque Rápido Local
 
-> Para instrucciones detalladas de convivencia diaria, resolución de conflictos y flujo de migraciones, consulta **[`docs/working-agreement.md`](docs/working-agreement.md)**.
+> Para instrucciones detalladas de convivencia diaria, resolución de conflictos y flujo de migraciones, consulta **[`docs/guides/working-agreement.md`](docs/guides/working-agreement.md)**.
 
 ### Prerrequisitos
 * **Node.js** >= 22 LTS (incluye `npm` y ejecución nativa `--experimental-strip-types`).

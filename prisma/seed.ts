@@ -489,6 +489,28 @@ async function seedDemo(
       maxBedHeightM: "3.0000",
       maxTorquePct: "80.0000",
     },
+    {
+      code: "ESP-CONC-02",
+      name: "Espesador de Concentrado Secundario",
+      stream: ThickenerStream.CONCENTRADO,
+      includeInDeltaI: true,
+      diameterM: "12.0000",
+      cylinderHeightM: "3.2000",
+      coneHeightM: "1.8000",
+      maxBedHeightM: "2.5000",
+      maxTorquePct: "85.0000",
+    },
+    {
+      code: "ESP-REL-02",
+      name: "Espesador de Relaves Secundario",
+      stream: ThickenerStream.RELAVES,
+      includeInDeltaI: false,
+      diameterM: "24.0000",
+      cylinderHeightM: "4.0000",
+      coneHeightM: "2.8000",
+      maxBedHeightM: "3.0000",
+      maxTorquePct: "80.0000",
+    },
   ] as const;
 
   const thickenerIdByCode = new Map<string, string>();
@@ -577,7 +599,7 @@ async function seedDemo(
       name: "Línea de Flotación 2 (3 Productos)",
       processRoute: ProcessRoute.FLOTACION,
       balanceModel: BalanceModel.THREE_PRODUCTS,
-      thickenerCodes: ["ESP-CONC-01", "ESP-REL-01"],
+      thickenerCodes: ["ESP-CONC-02", "ESP-REL-02"],
       reagentCodes: ["REA-XANT-01", "REA-ESP-01", "REA-FLOC-01"],
     },
   ] as const;
